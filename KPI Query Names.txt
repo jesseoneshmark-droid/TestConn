@@ -9,138 +9,138 @@ RRC SF LTE#   -   RRC_SF_LTE_VZW
 RRC SF CATM#   -   RRC_SF_CATM_VZW
 RRC Setup LTE#   -   RRC_Setup_LTE_VZW
 RRC Setup CATM#   -   RRC_Setup_CATM_VZW
-RRC SF LTE%   -   query not found
-RRC SF CATM%   -   query not found
+RRC SF LTE%   -   RRC_SF_LTE_VZW, RRC_Setup_LTE_VZW
+RRC SF CATM%   -   RRC_SF_CATM_VZW, RRC_Setup_CATM_VZW
 Init Cntxt SF#   -   Init_Cntxt_SF_VZW
 Init Cntxt#   -   Init_Cntxt_VZW
-Init Cntxt SF%   -   query not found
+Init Cntxt SF%   -   Init_Cntxt_SF_VZW, Init_Cntxt_VZW
 Cntxt Drop#   -   Cntxt_Drop_VZW
 Cntxt Release#   -   Cntxt_Release_VZW
-Cntxt Drop%   -   query not found
+Cntxt Drop%   -   Cntxt_Drop_VZW, Cntxt_Release_VZW
 Svc Req Fail#   -   Svc_Req_Fail_VZW
 Svc Request#   -   Svc_Request_VZW
-Svc Req Fail%   -   query not found
+Svc Req Fail%   -   Svc_Req_Fail_VZW, Svc_Request_VZW
 Attach Fail#   -   Attach_Fail_VZW
 Attach Event#   -   Attach_Event_VZW
-Attach Fail%   -   query not found
+Attach Fail%   -   Attach_Fail_VZW, Attach_Event_VZW
 S1 SF#   -   S1_SF_VZW
 S1 SC#   -   S1_SC_VZW
-S1 SF%   -   query not found
+S1 SF%   -   S1_SF_VZW, S1_SC_VZW
 ERAB SF#   -   ERAB_SF_VZW
 ERAB S#   -   ERAB_S_VZW
-ERAB SF%   -   query not found
+ERAB SF%   -   ERAB_SF_VZW, ERAB_S_VZW
 Ded Bearer AF#   -   Ded_Bearer_AF_VZW
 Ded Bearer A#   -   Ded_Bearer_A_VZW
-Ded Bearer AF%   -   query not found
+Ded Bearer AF%   -   Ded_Bearer_AF_VZW, Ded_Bearer_A_VZW
 PDN Conn Fail#   -   PDN_Conn_Fail_VZW
 PDN Conn#   -   PDN_Conn_VZW
-PDN Conn Fail%   -   query not found
+PDN Conn Fail%   -   PDN_Conn_Fail_VZW, PDN_Conn_VZW
 VSF#   -   VSF_VZW
 VS#   -   VS_VZW
-VSF%   -   query not found
+VSF%   -   VSF_VZW, VS_VZW
 VLC#   -   VLC_VZW
 VC#   -   VC_VZW
-VLC%   -   query not found
+VLC%   -   VLC_VZW, VC_VZW
 MIMO%   -   UeMs1Mimo, UeMs2Mimo, UeMs3Mimo
 5G SGNB Add#   -   5G_SGNB_Add_VZW
 5G SGNB Add Succ#   -   5G_ENDC_SgNB_Add_Success_Num
-5G SGNB Add Succ%   -   query not found
+5G SGNB Add Succ%   -   5G_ENDC_SgNB_Add_Success_Num, 5G_SGNB_Add_VZW, 5G_ENDC_SGNB_ADD_VZW
 5G MN MCG Rel Succ#   -   5G_MN_MCG_Rel_Succ_VZW
 5G MN MCG Rel#   -   5G_MN_MCG_Rel_VZW
-5G MN MCG Rel Succ%   -   query not found
+5G MN MCG Rel Succ%   -   5G_MN_MCG_Rel_Succ_VZW, 5G_MN_MCG_Rel_VZW
 5G ENDC SGNB ADD#   -   5G_ENDC_SGNB_ADD_VZW
-LG PDN Conn(hrs)   -   query not found
-LG RRC LTE(hrs)   -   query not found
-LG RRC CATM(hrs)   -   query not found
-LG Srv Req(hrs)   -   query not found
-LG IntCtxt(hrs)   -   query not found
-RRC SF LTE% Med   -   query not found
-RRC SF LTE% StdDev   -   query not found
-Init Cntxt SF% Med   -   query not found
-Init Cntxt SF% StdDev   -   query not found
-Cntxt Drop% Med   -   query not found
-Cntxt Drop% StdDev   -   query not found
-Svc Req Fail% Med   -   query not found
-Svc Req Fail% StdDev   -   query not found
-Attach Fail% Med   -   query not found
-Attach Fail% StdDev   -   query not found
-Ded Bearer AF% Med   -   query not found
-Ded Bearer AF% StdDev   -   query not found
-PDN Conn Fail% Med   -   query not found
-PDN Conn Fail% StdDev   -   query not found
-VSF% Med   -   query not found
-VSF% StdDev   -   query not found
-VLC% Med   -   query not found
-VLC% StdDev   -   query not found
-RRC Setup # StdDev   -   query not found
-Init Cntxt# Med   -   query not found
-Svc Request# Med   -   query not found
-PDN Conn# Med   -   query not found
-RRC Setup # Med   -   query not found
-MIMO% Med   -   query not found
-MIMO% StdDev   -   query not found
+LG PDN Conn(hrs)   -   PDN_Conn_VZW, PDNCONNECT_DURATION
+LG RRC LTE(hrs)   -   RRC_Setup_LTE_VZW, RRC_CONN_SETUP_DURATION
+LG RRC CATM(hrs)   -   RRC_Setup_CATM_VZW, RRC_CONN_SETUP_DURATION
+LG Srv Req(hrs)   -   Svc_Request_VZW
+LG IntCtxt(hrs)   -   Init_Cntxt_VZW, INITIAL_CTXT_SETUP_DURATION
+RRC SF LTE% Med   -   RRC_SF_LTE_VZW, RRC_Setup_LTE_VZW
+RRC SF LTE% StdDev   -   RRC_SF_LTE_VZW, RRC_Setup_LTE_VZW
+Init Cntxt SF% Med   -   Init_Cntxt_SF_VZW, Init_Cntxt_VZW
+Init Cntxt SF% StdDev   -   Init_Cntxt_SF_VZW, Init_Cntxt_VZW
+Cntxt Drop% Med   -   Cntxt_Drop_VZW, Cntxt_Release_VZW
+Cntxt Drop% StdDev   -   Cntxt_Drop_VZW, Cntxt_Release_VZW
+Svc Req Fail% Med   -   Svc_Req_Fail_VZW, Svc_Request_VZW
+Svc Req Fail% StdDev   -   Svc_Req_Fail_VZW, Svc_Request_VZW
+Attach Fail% Med   -   Attach_Fail_VZW, Attach_Event_VZW
+Attach Fail% StdDev   -   Attach_Fail_VZW, Attach_Event_VZW
+Ded Bearer AF% Med   -   Ded_Bearer_AF_VZW, Ded_Bearer_A_VZW
+Ded Bearer AF% StdDev   -   Ded_Bearer_AF_VZW, Ded_Bearer_A_VZW
+PDN Conn Fail% Med   -   PDN_Conn_Fail_VZW, PDN_Conn_VZW
+PDN Conn Fail% StdDev   -   PDN_Conn_Fail_VZW, PDN_Conn_VZW
+VSF% Med   -   VSF_VZW, VS_VZW
+VSF% StdDev   -   VSF_VZW, VS_VZW
+VLC% Med   -   VLC_VZW, VC_VZW
+VLC% StdDev   -   VLC_VZW, VC_VZW
+RRC Setup # StdDev   -   RRC_Setup_LTE_VZW, RRC_Setup_CATM_VZW
+Init Cntxt# Med   -   Init_Cntxt_VZW
+Svc Request# Med   -   Svc_Request_VZW
+PDN Conn# Med   -   PDN_Conn_VZW
+RRC Setup # Med   -   RRC_Setup_LTE_VZW, RRC_Setup_CATM_VZW
+MIMO% Med   -   UeMs1Mimo, UeMs2Mimo, UeMs3Mimo
+MIMO% StdDev   -   UeMs1Mimo, UeMs2Mimo, UeMs3Mimo
 RRC Conn Setup Success#   -   RRC_Conn_Setup_Success_VZW
 RRC Conn Setup Success CATM#   -   RRC_Conn_Setup_Success_CATM_VZW
-LG RRC Conn Setup Success(hrs)   -   query not found
-LG RRC Conn Setup Success CATM(hrs)   -   query not found
+LG RRC Conn Setup Success(hrs)   -   RRC_Conn_Setup_Success_VZW, RRC_CONN_SETUP_DURATION
+LG RRC Conn Setup Success CATM(hrs)   -   RRC_Conn_Setup_Success_CATM_VZW, RRC_CONN_SETUP_DURATION
 enb_vendor   -   enb_vendor
 dl_channel   -   dl_channel
 cell_type   -   cell_type
-Data Point Count   -   query not found
-PDN Conn# StdDev   -   query not found
-PDN Conn# Avg   -   query not found
-RRC Setup # Avg   -   query not found
-Init Cntxt# Avg   -   query not found
-Init Cntxt# StdDev   -   query not found
-Svc Request# Avg   -   query not found
-Svc Request# StdDev   -   query not found
-5G SGNB Add Succ# Med   -   query not found
-5G SGNB Add Succ# Avg   -   query not found
-5G SGNB Add Succ# StdDev   -   query not found
-5G ENDC SGNB Add Fail%   -   query not found
-5G ENDC SGNB Add Fail% Med   -   query not found
-5G ENDC SGNB Add Fail% StdDev   -   query not found
-LG 5G ENDC SGNB ADD SUCC#   -   query not found
-LG 5G ENDC SGNB ADD SUCC# Med   -   query not found
-LG UL Tot (KB)   -   query not found
-LG DL Tot (KB)   -   query not found
+Data Point Count   -   Total Records
+PDN Conn# StdDev   -   PDN_Conn_VZW
+PDN Conn# Avg   -   PDN_Conn_VZW
+RRC Setup # Avg   -   RRC_Setup_LTE_VZW, RRC_Setup_CATM_VZW
+Init Cntxt# Avg   -   Init_Cntxt_VZW
+Init Cntxt# StdDev   -   Init_Cntxt_VZW
+Svc Request# Avg   -   Svc_Request_VZW
+Svc Request# StdDev   -   Svc_Request_VZW
+5G SGNB Add Succ# Med   -   5G_ENDC_SgNB_Add_Success_Num
+5G SGNB Add Succ# Avg   -   5G_ENDC_SgNB_Add_Success_Num
+5G SGNB Add Succ# StdDev   -   5G_ENDC_SgNB_Add_Success_Num
+5G ENDC SGNB Add Fail%   -   5G_ENDC_SGNB_Add_Fail_VZW, 5G_ENDC_SGNB_ADD_VZW
+5G ENDC SGNB Add Fail% Med   -   5G_ENDC_SGNB_Add_Fail_VZW, 5G_ENDC_SGNB_ADD_VZW
+5G ENDC SGNB Add Fail% StdDev   -   5G_ENDC_SGNB_Add_Fail_VZW, 5G_ENDC_SGNB_ADD_VZW
+LG 5G ENDC SGNB ADD SUCC#   -   5G_ENDC_SgNB_Add_Success_Num
+LG 5G ENDC SGNB ADD SUCC# Med   -   5G_ENDC_SgNB_Add_Success_Num
+LG UL Tot (KB)   -   UL Total KB, 4G_UL_Throughput_Kbps_Num
+LG DL Tot (KB)   -   DL Total KB, 4G_DL_Throughput_Kbps_Num
 UL Tot (KB)   -   UL Total KB
 DL Tot (KB)   -   DL Total KB
 X2HO Fail Out#   -   X2HOEXECOUTFAILHOEXEC, X2HOEXECOUTFAILTRELOCEXPIRE, X2HOEXECOUTABORTMMERELEASE, X2HOPREPOUTFAILHOPREP, X2HOPREPOUTFAILTRELOCEXPIRE
 X2HO Out Att#   -   X2HOEXECOUTATTEMPTS, X2HOPREPOUTATTEMPTS
-X2HO Fail Out%   -   query not found
+X2HO Fail Out%   -   X2HOEXECOUTFAILHOEXEC, X2HOEXECOUTFAILTRELOCEXPIRE, X2HOEXECOUTABORTMMERELEASE, X2HOPREPOUTFAILHOPREP, X2HOPREPOUTFAILTRELOCEXPIRE, X2HOEXECOUTATTEMPTS, X2HOPREPOUTATTEMPTS
 X2HO Fail In#   -   X2HOEXECINFAILTRRCRECONFEXPIRE, X2HOEXECINFAILPATHSWITCH, X2HOEXECINFAILPATHSWITCHTIMEOUT, X2HOPREPINFAILRESOURCERESV, X2HOPREPINFAILACTUSERSLIC, X2HOPREPINFAILINTRALTELIC
 X2HO In Att#   -   X2HOEXECINATTEMPTS, X2HOPREPINATTEMPTS
-X2HO Fail In%   -   query not found
-X2HO Success #   -   query not found
-X2HO Success %   -   query not found
+X2HO Fail In%   -   X2HOEXECINFAILTRRCRECONFEXPIRE, X2HOEXECINFAILPATHSWITCH, X2HOEXECINFAILPATHSWITCHTIMEOUT, X2HOPREPINFAILRESOURCERESV, X2HOPREPINFAILACTUSERSLIC, X2HOPREPINFAILINTRALTELIC, X2HOEXECINATTEMPTS, X2HOPREPINATTEMPTS
+X2HO Success #   -   X2HOEXECOUTATTEMPTS, X2HOPREPOUTATTEMPTS, X2HOEXECINATTEMPTS, X2HOPREPINATTEMPTS
+X2HO Success %   -   X2HOEXECOUTATTEMPTS, X2HOPREPOUTATTEMPTS, X2HOEXECINATTEMPTS, X2HOPREPINATTEMPTS, X2HOEXECOUTFAILHOEXEC, X2HOEXECINFAILTRRCRECONFEXPIRE
 carrier_key   -   carrier_key
 Total Records 4G   -   Total Records
 RRC Setup LTE# FWA   -   RRC_Setup_LTE_VZW
 Init Cntxt SF# FWA   -   Init_Cntxt_SF_VZW
 Init Cntxt# FWA   -   Init_Cntxt_VZW
-Init Cntxt SF% FWA   -   query not found
+Init Cntxt SF% FWA   -   Init_Cntxt_SF_VZW, Init_Cntxt_VZW
 Cntxt Drop# FWA   -   Cntxt_Drop_VZW
 Cntxt Release# FWA   -   Cntxt_Release_VZW
-Cntxt Drop% FWA   -   query not found
+Cntxt Drop% FWA   -   Cntxt_Drop_VZW, Cntxt_Release_VZW
 Svc Req Fail# FWA   -   Svc_Req_Fail_VZW
 Svc Request# FWA   -   Svc_Request_VZW
-Svc Req Fail% FWA   -   query not found
+Svc Req Fail% FWA   -   Svc_Req_Fail_VZW, Svc_Request_VZW
 Attach Fail# FWA   -   Attach_Fail_VZW
 Attach Event# FWA   -   Attach_Event_VZW
-Attach Fail% FWA   -   query not found
+Attach Fail% FWA   -   Attach_Fail_VZW, Attach_Event_VZW
 ERAB SF# FWA   -   ERAB_SF_VZW
 ERAB S# FWA   -   ERAB_S_VZW
-ERAB SF% FWA   -   query not found
+ERAB SF% FWA   -   ERAB_SF_VZW, ERAB_S_VZW
 PDN Conn Fail# FWA   -   PDN_Conn_Fail_VZW
 PDN Conn# FWA   -   PDN_Conn_VZW
-PDN Conn Fail% FWA   -   query not found
+PDN Conn Fail% FWA   -   PDN_Conn_Fail_VZW, PDN_Conn_VZW
 5G SGNB Add# FWA   -   5G_SGNB_Add_VZW
 5G SGNB Add Succ# FWA   -   5G_ENDC_SgNB_Add_Success_Num
-5G SGNB Add Succ% FWA   -   query not found
+5G SGNB Add Succ% FWA   -   5G_ENDC_SgNB_Add_Success_Num, 5G_SGNB_Add_VZW, 5G_ENDC_SGNB_ADD_VZW
 5G MN MCG Rel Succ# FWA   -   5G_MN_MCG_Rel_Succ_VZW
 5G MN MCG Rel# FWA   -   5G_MN_MCG_Rel_VZW
-5G MN MCG Rel Succ% FWA   -   query not found
+5G MN MCG Rel Succ% FWA   -   5G_MN_MCG_Rel_Succ_VZW, 5G_MN_MCG_Rel_VZW
 5G ENDC SGNB Add Fail# FWA   -   5G_ENDC_SGNB_Add_Fail_VZW
 5G ENDC SGNB ADD# FWA   -   5G_ENDC_SGNB_ADD_VZW
 Avg First Dist (mi)   -   FirstDistanceMi
@@ -148,15 +148,15 @@ Avg Last Dist (mi)   -   LastDistanceMi
 Avg Serving RSRP   -   Avg Serving RSRP-Num, Avg Serving RSRP-Denom
 Avg Serving RSRQ   -   Avg Serving RSRQ-Num, Avg Serving RSRQ-Denom
 Pwr Restricted%   -   UeMs1PwrRestricted, UeMs2PwrRestricted, UeMs3PwrRestricted
-VGood   -   query not found
+VGood   -   VC_VZW, VLC_VZW
 IC Setup #   -   FirstInitialCtxtSetupEvent
 Ded Bearer Ac #   -   First_Dedicated_Bearer_Activate_Event
 S1HO Fail Out#   -   S1HOEXECOUTFAILHOEXEC, S1HOEXECOUTFAILTRELOCEXPIRE, S1HOEXECOUTABORTMMERELEASE, S1HOPREPOUTFAILHOPREP, S1HOPREPOUTFAILTRELOCEXPIRE
 S1HO Out Att#   -   S1HOEXECOUTATTEMPTS, S1HOPREPOUTATTEMPTS
-S1HO Fail Out%   -   query not found
+S1HO Fail Out%   -   S1HOEXECOUTFAILHOEXEC, S1HOEXECOUTFAILTRELOCEXPIRE, S1HOEXECOUTABORTMMERELEASE, S1HOPREPOUTFAILHOPREP, S1HOPREPOUTFAILTRELOCEXPIRE, S1HOEXECOUTATTEMPTS, S1HOPREPOUTATTEMPTS
 S1HO Fail In#   -   S1HOEXECINFAILTRRCRECONFEXPIRE, S1HOEXECINFAILPATHSWITCH, S1HOEXECINFAILPATHSWITCHTIMEOUT, S1HOPREPINFAILRESOURCERESV, S1HOPREPINFAILACTUSERSLIC, S1HOPREPINFAILINTRALTELIC
 S1HO In Att#   -   S1HOEXECINATTEMPTS, S1HOPREPINATTEMPTS
-S1HO Fail In%   -   query not found
+S1HO Fail In%   -   S1HOEXECINFAILTRRCRECONFEXPIRE, S1HOEXECINFAILPATHSWITCH, S1HOEXECINFAILPATHSWITCHTIMEOUT, S1HOPREPINFAILRESOURCERESV, S1HOPREPINFAILACTUSERSLIC, S1HOPREPINFAILINTRALTELIC, S1HOEXECINATTEMPTS, S1HOPREPINATTEMPTS
 Avg Last PUSCH PWR   -   UEMEASMENT_SAMPLE1_LAST_PUSCH_POWER_PER_PRB, UEMEASMENT_SAMPLE2_LAST_PUSCH_POWER_PER_PRB, UEMEASMENT_SAMPLE3_LAST_PUSCH_POWER_PER_PRB
 Avg Last PUSCH SINR   -   UEMS Last PUSCH SINR Sum, UEMS Last PUSCH SINR Count
 DL Throughput   -   4G_DL_Throughput_Kbps
@@ -174,30 +174,30 @@ MIMO% FWA   -   UeMs1Mimo, UeMs2Mimo, UeMs3Mimo
 Avg Serving RSRP FWA   -   Avg Serving RSRP-Num, Avg Serving RSRP-Denom
 Avg Serving RSRQ FWA   -   Avg Serving RSRQ-Num, Avg Serving RSRQ-Denom
 Pwr Restricted% FWA   -   UeMs1PwrRestricted, UeMs2PwrRestricted, UeMs3PwrRestricted
-VGood FWA   -   query not found
+VGood FWA   -   VC_VZW, VLC_VZW
 IC Setup # FWA   -   FirstInitialCtxtSetupEvent
 Ded Bearer Ac # FWA   -   First_Dedicated_Bearer_Activate_Event
 X2HO Fail Out# FWA   -   X2HOEXECOUTFAILHOEXEC, X2HOEXECOUTFAILTRELOCEXPIRE, X2HOEXECOUTABORTMMERELEASE, X2HOPREPOUTFAILHOPREP, X2HOPREPOUTFAILTRELOCEXPIRE
 X2HO Out Att# FWA   -   X2HOEXECOUTATTEMPTS, X2HOPREPOUTATTEMPTS
-X2HO Fail Out% FWA   -   query not found
+X2HO Fail Out% FWA   -   X2HOEXECOUTFAILHOEXEC, X2HOEXECOUTFAILTRELOCEXPIRE, X2HOEXECOUTABORTMMERELEASE, X2HOPREPOUTFAILHOPREP, X2HOPREPOUTFAILTRELOCEXPIRE, X2HOEXECOUTATTEMPTS, X2HOPREPOUTATTEMPTS
 X2HO Fail In# FWA   -   X2HOEXECINFAILTRRCRECONFEXPIRE, X2HOEXECINFAILPATHSWITCH, X2HOEXECINFAILPATHSWITCHTIMEOUT, X2HOPREPINFAILRESOURCERESV, X2HOPREPINFAILACTUSERSLIC, X2HOPREPINFAILINTRALTELIC
 X2HO In Att# FWA   -   X2HOEXECINATTEMPTS, X2HOPREPINATTEMPTS
-X2HO Fail In% FWA   -   query not found
-X2HO Success # FWA   -   query not found
-X2HO Success % FWA   -   query not found
+X2HO Fail In% FWA   -   X2HOEXECINFAILTRRCRECONFEXPIRE, X2HOEXECINFAILPATHSWITCH, X2HOEXECINFAILPATHSWITCHTIMEOUT, X2HOPREPINFAILRESOURCERESV, X2HOPREPINFAILACTUSERSLIC, X2HOPREPINFAILINTRALTELIC, X2HOEXECINATTEMPTS, X2HOPREPINATTEMPTS
+X2HO Success # FWA   -   X2HOEXECOUTATTEMPTS, X2HOPREPOUTATTEMPTS, X2HOEXECINATTEMPTS, X2HOPREPINATTEMPTS
+X2HO Success % FWA   -   X2HOEXECOUTATTEMPTS, X2HOPREPOUTATTEMPTS, X2HOEXECINATTEMPTS, X2HOPREPINATTEMPTS, X2HOEXECOUTFAILHOEXEC, X2HOEXECINFAILTRRCRECONFEXPIRE
 S1HO Fail Out# FWA   -   S1HOEXECOUTFAILHOEXEC, S1HOEXECOUTFAILTRELOCEXPIRE, S1HOEXECOUTABORTMMERELEASE, S1HOPREPOUTFAILHOPREP, S1HOPREPOUTFAILTRELOCEXPIRE
 S1HO Out Att# FWA   -   S1HOEXECOUTATTEMPTS, S1HOPREPOUTATTEMPTS
-S1HO Fail Out% FWA   -   query not found
+S1HO Fail Out% FWA   -   S1HOEXECOUTFAILHOEXEC, S1HOEXECOUTFAILTRELOCEXPIRE, S1HOEXECOUTABORTMMERELEASE, S1HOPREPOUTFAILHOPREP, S1HOPREPOUTFAILTRELOCEXPIRE, S1HOEXECOUTATTEMPTS, S1HOPREPOUTATTEMPTS
 S1HO Fail In# FWA   -   S1HOEXECINFAILTRRCRECONFEXPIRE, S1HOEXECINFAILPATHSWITCH, S1HOEXECINFAILPATHSWITCHTIMEOUT, S1HOPREPINFAILRESOURCERESV, S1HOPREPINFAILACTUSERSLIC, S1HOPREPINFAILINTRALTELIC
 S1HO In Att# FWA   -   S1HOEXECINATTEMPTS, S1HOPREPINATTEMPTS
-S1HO Fail In% FWA   -   query not found
+S1HO Fail In% FWA   -   S1HOEXECINFAILTRRCRECONFEXPIRE, S1HOEXECINFAILPATHSWITCH, S1HOEXECINFAILPATHSWITCHTIMEOUT, S1HOPREPINFAILRESOURCERESV, S1HOPREPINFAILACTUSERSLIC, S1HOPREPINFAILINTRALTELIC, S1HOEXECINATTEMPTS, S1HOPREPINATTEMPTS
 Avg Last PUSCH PWR FWA   -   UEMEASMENT_SAMPLE1_LAST_PUSCH_POWER_PER_PRB, UEMEASMENT_SAMPLE2_LAST_PUSCH_POWER_PER_PRB, UEMEASMENT_SAMPLE3_LAST_PUSCH_POWER_PER_PRB
 Avg Last PUSCH SINR FWA   -   UEMS Last PUSCH SINR Sum, UEMS Last PUSCH SINR Count
 Avg CQI FWA   -   CQI Num, CQI Denom
 UEMS Avg PWR Headroom FWA   -   UEMS PWR Headroom Sum, UEMS PWR Headroom Count
 UEMS Avg Last PUSCH SINR FWA   -   UEMS Last PUSCH SINR Sum, UEMS Last PUSCH SINR Count
 RRC Conn Setup Success# FWA   -   RRC_Conn_Setup_Success_VZW
-5G ENDC SGNB Add Fail% FWA   -   query not found
+5G ENDC SGNB Add Fail% FWA   -   5G_ENDC_SGNB_Add_Fail_VZW, 5G_ENDC_SGNB_ADD_VZW
 Total Records 4G FWA   -   Total Records
 NMCTicket   -   query not found
 KillerUEPresent   -   killerUE
