@@ -1,6 +1,6 @@
 KPI   -   Query Name
-cell_name   -   query not found
-HH:MM   -   query not found
+cell_name   -   enb_cell_name
+HH:MM   -   Hour_Val
 Market_4G   -   Market_4G
 eNB   -   eNB
 Sector_4G   -   Sector_4G
@@ -41,7 +41,7 @@ VSF%   -   query not found
 VLC#   -   VLC_VZW
 VC#   -   VC_VZW
 VLC%   -   query not found
-MIMO%   -   query not found
+MIMO%   -   UeMs1Mimo, UeMs2Mimo, UeMs3Mimo
 5G SGNB Add#   -   5G_SGNB_Add_VZW
 5G SGNB Add Succ#   -   5G_ENDC_SgNB_Add_Success_Num
 5G SGNB Add Succ%   -   query not found
@@ -83,9 +83,9 @@ RRC Conn Setup Success#   -   RRC_Conn_Setup_Success_VZW
 RRC Conn Setup Success CATM#   -   RRC_Conn_Setup_Success_CATM_VZW
 LG RRC Conn Setup Success(hrs)   -   query not found
 LG RRC Conn Setup Success CATM(hrs)   -   query not found
-enb_vendor   -   query not found
-dl_channel   -   query not found
-cell_type   -   query not found
+enb_vendor   -   enb_vendor
+dl_channel   -   dl_channel
+cell_type   -   cell_type
 Data Point Count   -   query not found
 PDN Conn# StdDev   -   query not found
 PDN Conn# Avg   -   query not found
@@ -104,18 +104,18 @@ LG 5G ENDC SGNB ADD SUCC#   -   query not found
 LG 5G ENDC SGNB ADD SUCC# Med   -   query not found
 LG UL Tot (KB)   -   query not found
 LG DL Tot (KB)   -   query not found
-UL Tot (KB)   -   query not found
-DL Tot (KB)   -   query not found
-X2HO Fail Out#   -   query not found
-X2HO Out Att#   -   query not found
+UL Tot (KB)   -   UL Total KB
+DL Tot (KB)   -   DL Total KB
+X2HO Fail Out#   -   X2HOEXECOUTFAILHOEXEC, X2HOEXECOUTFAILTRELOCEXPIRE, X2HOEXECOUTABORTMMERELEASE, X2HOPREPOUTFAILHOPREP, X2HOPREPOUTFAILTRELOCEXPIRE
+X2HO Out Att#   -   X2HOEXECOUTATTEMPTS, X2HOPREPOUTATTEMPTS
 X2HO Fail Out%   -   query not found
-X2HO Fail In#   -   query not found
-X2HO In Att#   -   query not found
+X2HO Fail In#   -   X2HOEXECINFAILTRRCRECONFEXPIRE, X2HOEXECINFAILPATHSWITCH, X2HOEXECINFAILPATHSWITCHTIMEOUT, X2HOPREPINFAILRESOURCERESV, X2HOPREPINFAILACTUSERSLIC, X2HOPREPINFAILINTRALTELIC
+X2HO In Att#   -   X2HOEXECINATTEMPTS, X2HOPREPINATTEMPTS
 X2HO Fail In%   -   query not found
 X2HO Success #   -   query not found
 X2HO Success %   -   query not found
-carrier_key   -   query not found
-Total Records 4G   -   query not found
+carrier_key   -   carrier_key
+Total Records 4G   -   Total Records
 RRC Setup LTE# FWA   -   RRC_Setup_LTE_VZW
 Init Cntxt SF# FWA   -   Init_Cntxt_SF_VZW
 Init Cntxt# FWA   -   Init_Cntxt_VZW
@@ -143,61 +143,61 @@ PDN Conn Fail% FWA   -   query not found
 5G MN MCG Rel Succ% FWA   -   query not found
 5G ENDC SGNB Add Fail# FWA   -   5G_ENDC_SGNB_Add_Fail_VZW
 5G ENDC SGNB ADD# FWA   -   5G_ENDC_SGNB_ADD_VZW
-Avg First Dist (mi)   -   query not found
-Avg Last Dist (mi)   -   query not found
-Avg Serving RSRP   -   query not found
-Avg Serving RSRQ   -   query not found
-Pwr Restricted%   -   query not found
+Avg First Dist (mi)   -   FirstDistanceMi
+Avg Last Dist (mi)   -   LastDistanceMi
+Avg Serving RSRP   -   Avg Serving RSRP-Num, Avg Serving RSRP-Denom
+Avg Serving RSRQ   -   Avg Serving RSRQ-Num, Avg Serving RSRQ-Denom
+Pwr Restricted%   -   UeMs1PwrRestricted, UeMs2PwrRestricted, UeMs3PwrRestricted
 VGood   -   query not found
-IC Setup #   -   query not found
-Ded Bearer Ac #   -   query not found
-S1HO Fail Out#   -   query not found
-S1HO Out Att#   -   query not found
+IC Setup #   -   FirstInitialCtxtSetupEvent
+Ded Bearer Ac #   -   First_Dedicated_Bearer_Activate_Event
+S1HO Fail Out#   -   S1HOEXECOUTFAILHOEXEC, S1HOEXECOUTFAILTRELOCEXPIRE, S1HOEXECOUTABORTMMERELEASE, S1HOPREPOUTFAILHOPREP, S1HOPREPOUTFAILTRELOCEXPIRE
+S1HO Out Att#   -   S1HOEXECOUTATTEMPTS, S1HOPREPOUTATTEMPTS
 S1HO Fail Out%   -   query not found
-S1HO Fail In#   -   query not found
-S1HO In Att#   -   query not found
+S1HO Fail In#   -   S1HOEXECINFAILTRRCRECONFEXPIRE, S1HOEXECINFAILPATHSWITCH, S1HOEXECINFAILPATHSWITCHTIMEOUT, S1HOPREPINFAILRESOURCERESV, S1HOPREPINFAILACTUSERSLIC, S1HOPREPINFAILINTRALTELIC
+S1HO In Att#   -   S1HOEXECINATTEMPTS, S1HOPREPINATTEMPTS
 S1HO Fail In%   -   query not found
-Avg Last PUSCH PWR   -   query not found
-Avg Last PUSCH SINR   -   query not found
+Avg Last PUSCH PWR   -   UEMEASMENT_SAMPLE1_LAST_PUSCH_POWER_PER_PRB, UEMEASMENT_SAMPLE2_LAST_PUSCH_POWER_PER_PRB, UEMEASMENT_SAMPLE3_LAST_PUSCH_POWER_PER_PRB
+Avg Last PUSCH SINR   -   UEMS Last PUSCH SINR Sum, UEMS Last PUSCH SINR Count
 DL Throughput   -   4G_DL_Throughput_Kbps
 UL Throughput   -   4G_UL_Throughput_Kbps
-Avg CQI   -   query not found
-UEMS Avg PWR Headroom   -   query not found
-UEMS Avg Last PUSCH SINR   -   query not found
+Avg CQI   -   CQI Num, CQI Denom
+UEMS Avg PWR Headroom   -   UEMS PWR Headroom Sum, UEMS PWR Headroom Count
+UEMS Avg Last PUSCH SINR   -   UEMS Last PUSCH SINR Sum, UEMS Last PUSCH SINR Count
 DL Throughput FWA   -   4G_DL_Throughput_Kbps
 UL Throughput FWA   -   4G_UL_Throughput_Kbps
-DL Tot (KB) FWA   -   query not found
-UL Tot (KB) FWA   -   query not found
-Avg First Dist (mi) FWA   -   query not found
-Avg Last Dist (mi) FWA   -   query not found
-MIMO% FWA   -   query not found
-Avg Serving RSRP FWA   -   query not found
-Avg Serving RSRQ FWA   -   query not found
-Pwr Restricted% FWA   -   query not found
+DL Tot (KB) FWA   -   DL Total KB
+UL Tot (KB) FWA   -   UL Total KB
+Avg First Dist (mi) FWA   -   FirstDistanceMi
+Avg Last Dist (mi) FWA   -   LastDistanceMi
+MIMO% FWA   -   UeMs1Mimo, UeMs2Mimo, UeMs3Mimo
+Avg Serving RSRP FWA   -   Avg Serving RSRP-Num, Avg Serving RSRP-Denom
+Avg Serving RSRQ FWA   -   Avg Serving RSRQ-Num, Avg Serving RSRQ-Denom
+Pwr Restricted% FWA   -   UeMs1PwrRestricted, UeMs2PwrRestricted, UeMs3PwrRestricted
 VGood FWA   -   query not found
-IC Setup # FWA   -   query not found
-Ded Bearer Ac # FWA   -   query not found
-X2HO Fail Out# FWA   -   query not found
-X2HO Out Att# FWA   -   query not found
+IC Setup # FWA   -   FirstInitialCtxtSetupEvent
+Ded Bearer Ac # FWA   -   First_Dedicated_Bearer_Activate_Event
+X2HO Fail Out# FWA   -   X2HOEXECOUTFAILHOEXEC, X2HOEXECOUTFAILTRELOCEXPIRE, X2HOEXECOUTABORTMMERELEASE, X2HOPREPOUTFAILHOPREP, X2HOPREPOUTFAILTRELOCEXPIRE
+X2HO Out Att# FWA   -   X2HOEXECOUTATTEMPTS, X2HOPREPOUTATTEMPTS
 X2HO Fail Out% FWA   -   query not found
-X2HO Fail In# FWA   -   query not found
-X2HO In Att# FWA   -   query not found
+X2HO Fail In# FWA   -   X2HOEXECINFAILTRRCRECONFEXPIRE, X2HOEXECINFAILPATHSWITCH, X2HOEXECINFAILPATHSWITCHTIMEOUT, X2HOPREPINFAILRESOURCERESV, X2HOPREPINFAILACTUSERSLIC, X2HOPREPINFAILINTRALTELIC
+X2HO In Att# FWA   -   X2HOEXECINATTEMPTS, X2HOPREPINATTEMPTS
 X2HO Fail In% FWA   -   query not found
 X2HO Success # FWA   -   query not found
 X2HO Success % FWA   -   query not found
-S1HO Fail Out# FWA   -   query not found
-S1HO Out Att# FWA   -   query not found
+S1HO Fail Out# FWA   -   S1HOEXECOUTFAILHOEXEC, S1HOEXECOUTFAILTRELOCEXPIRE, S1HOEXECOUTABORTMMERELEASE, S1HOPREPOUTFAILHOPREP, S1HOPREPOUTFAILTRELOCEXPIRE
+S1HO Out Att# FWA   -   S1HOEXECOUTATTEMPTS, S1HOPREPOUTATTEMPTS
 S1HO Fail Out% FWA   -   query not found
-S1HO Fail In# FWA   -   query not found
-S1HO In Att# FWA   -   query not found
+S1HO Fail In# FWA   -   S1HOEXECINFAILTRRCRECONFEXPIRE, S1HOEXECINFAILPATHSWITCH, S1HOEXECINFAILPATHSWITCHTIMEOUT, S1HOPREPINFAILRESOURCERESV, S1HOPREPINFAILACTUSERSLIC, S1HOPREPINFAILINTRALTELIC
+S1HO In Att# FWA   -   S1HOEXECINATTEMPTS, S1HOPREPINATTEMPTS
 S1HO Fail In% FWA   -   query not found
-Avg Last PUSCH PWR FWA   -   query not found
-Avg Last PUSCH SINR FWA   -   query not found
-Avg CQI FWA   -   query not found
-UEMS Avg PWR Headroom FWA   -   query not found
-UEMS Avg Last PUSCH SINR FWA   -   query not found
+Avg Last PUSCH PWR FWA   -   UEMEASMENT_SAMPLE1_LAST_PUSCH_POWER_PER_PRB, UEMEASMENT_SAMPLE2_LAST_PUSCH_POWER_PER_PRB, UEMEASMENT_SAMPLE3_LAST_PUSCH_POWER_PER_PRB
+Avg Last PUSCH SINR FWA   -   UEMS Last PUSCH SINR Sum, UEMS Last PUSCH SINR Count
+Avg CQI FWA   -   CQI Num, CQI Denom
+UEMS Avg PWR Headroom FWA   -   UEMS PWR Headroom Sum, UEMS PWR Headroom Count
+UEMS Avg Last PUSCH SINR FWA   -   UEMS Last PUSCH SINR Sum, UEMS Last PUSCH SINR Count
 RRC Conn Setup Success# FWA   -   RRC_Conn_Setup_Success_VZW
 5G ENDC SGNB Add Fail% FWA   -   query not found
-Total Records 4G FWA   -   query not found
+Total Records 4G FWA   -   Total Records
 NMCTicket   -   query not found
-KillerUEPresent   -   query not found
+KillerUEPresent   -   killerUE
