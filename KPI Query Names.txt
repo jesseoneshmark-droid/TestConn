@@ -1,0 +1,203 @@
+KPI   -   Query Name
+cell_name   -   query not found
+HH:MM   -   query not found
+Market_4G   -   Market_4G
+eNB   -   eNB
+Sector_4G   -   Sector_4G
+Carrier_4G   -   Carrier_4G
+RRC SF LTE#   -   RRC_SF_LTE_VZW
+RRC SF CATM#   -   RRC_SF_CATM_VZW
+RRC Setup LTE#   -   RRC_Setup_LTE_VZW
+RRC Setup CATM#   -   RRC_Setup_CATM_VZW
+RRC SF LTE%   -   query not found
+RRC SF CATM%   -   query not found
+Init Cntxt SF#   -   Init_Cntxt_SF_VZW
+Init Cntxt#   -   Init_Cntxt_VZW
+Init Cntxt SF%   -   query not found
+Cntxt Drop#   -   Cntxt_Drop_VZW
+Cntxt Release#   -   Cntxt_Release_VZW
+Cntxt Drop%   -   query not found
+Svc Req Fail#   -   Svc_Req_Fail_VZW
+Svc Request#   -   Svc_Request_VZW
+Svc Req Fail%   -   query not found
+Attach Fail#   -   Attach_Fail_VZW
+Attach Event#   -   Attach_Event_VZW
+Attach Fail%   -   query not found
+S1 SF#   -   S1_SF_VZW
+S1 SC#   -   S1_SC_VZW
+S1 SF%   -   query not found
+ERAB SF#   -   ERAB_SF_VZW
+ERAB S#   -   ERAB_S_VZW
+ERAB SF%   -   query not found
+Ded Bearer AF#   -   Ded_Bearer_AF_VZW
+Ded Bearer A#   -   Ded_Bearer_A_VZW
+Ded Bearer AF%   -   query not found
+PDN Conn Fail#   -   PDN_Conn_Fail_VZW
+PDN Conn#   -   PDN_Conn_VZW
+PDN Conn Fail%   -   query not found
+VSF#   -   VSF_VZW
+VS#   -   VS_VZW
+VSF%   -   query not found
+VLC#   -   VLC_VZW
+VC#   -   VC_VZW
+VLC%   -   query not found
+MIMO%   -   query not found
+5G SGNB Add#   -   5G_SGNB_Add_VZW
+5G SGNB Add Succ#   -   5G_ENDC_SgNB_Add_Success_Num
+5G SGNB Add Succ%   -   query not found
+5G MN MCG Rel Succ#   -   5G_MN_MCG_Rel_Succ_VZW
+5G MN MCG Rel#   -   5G_MN_MCG_Rel_VZW
+5G MN MCG Rel Succ%   -   query not found
+5G ENDC SGNB ADD#   -   5G_ENDC_SGNB_ADD_VZW
+LG PDN Conn(hrs)   -   query not found
+LG RRC LTE(hrs)   -   query not found
+LG RRC CATM(hrs)   -   query not found
+LG Srv Req(hrs)   -   query not found
+LG IntCtxt(hrs)   -   query not found
+RRC SF LTE% Med   -   query not found
+RRC SF LTE% StdDev   -   query not found
+Init Cntxt SF% Med   -   query not found
+Init Cntxt SF% StdDev   -   query not found
+Cntxt Drop% Med   -   query not found
+Cntxt Drop% StdDev   -   query not found
+Svc Req Fail% Med   -   query not found
+Svc Req Fail% StdDev   -   query not found
+Attach Fail% Med   -   query not found
+Attach Fail% StdDev   -   query not found
+Ded Bearer AF% Med   -   query not found
+Ded Bearer AF% StdDev   -   query not found
+PDN Conn Fail% Med   -   query not found
+PDN Conn Fail% StdDev   -   query not found
+VSF% Med   -   query not found
+VSF% StdDev   -   query not found
+VLC% Med   -   query not found
+VLC% StdDev   -   query not found
+RRC Setup # StdDev   -   query not found
+Init Cntxt# Med   -   query not found
+Svc Request# Med   -   query not found
+PDN Conn# Med   -   query not found
+RRC Setup # Med   -   query not found
+MIMO% Med   -   query not found
+MIMO% StdDev   -   query not found
+RRC Conn Setup Success#   -   RRC_Conn_Setup_Success_VZW
+RRC Conn Setup Success CATM#   -   RRC_Conn_Setup_Success_CATM_VZW
+LG RRC Conn Setup Success(hrs)   -   query not found
+LG RRC Conn Setup Success CATM(hrs)   -   query not found
+enb_vendor   -   query not found
+dl_channel   -   query not found
+cell_type   -   query not found
+Data Point Count   -   query not found
+PDN Conn# StdDev   -   query not found
+PDN Conn# Avg   -   query not found
+RRC Setup # Avg   -   query not found
+Init Cntxt# Avg   -   query not found
+Init Cntxt# StdDev   -   query not found
+Svc Request# Avg   -   query not found
+Svc Request# StdDev   -   query not found
+5G SGNB Add Succ# Med   -   query not found
+5G SGNB Add Succ# Avg   -   query not found
+5G SGNB Add Succ# StdDev   -   query not found
+5G ENDC SGNB Add Fail%   -   query not found
+5G ENDC SGNB Add Fail% Med   -   query not found
+5G ENDC SGNB Add Fail% StdDev   -   query not found
+LG 5G ENDC SGNB ADD SUCC#   -   query not found
+LG 5G ENDC SGNB ADD SUCC# Med   -   query not found
+LG UL Tot (KB)   -   query not found
+LG DL Tot (KB)   -   query not found
+UL Tot (KB)   -   query not found
+DL Tot (KB)   -   query not found
+X2HO Fail Out#   -   query not found
+X2HO Out Att#   -   query not found
+X2HO Fail Out%   -   query not found
+X2HO Fail In#   -   query not found
+X2HO In Att#   -   query not found
+X2HO Fail In%   -   query not found
+X2HO Success #   -   query not found
+X2HO Success %   -   query not found
+carrier_key   -   query not found
+Total Records 4G   -   query not found
+RRC Setup LTE# FWA   -   RRC_Setup_LTE_VZW
+Init Cntxt SF# FWA   -   Init_Cntxt_SF_VZW
+Init Cntxt# FWA   -   Init_Cntxt_VZW
+Init Cntxt SF% FWA   -   query not found
+Cntxt Drop# FWA   -   Cntxt_Drop_VZW
+Cntxt Release# FWA   -   Cntxt_Release_VZW
+Cntxt Drop% FWA   -   query not found
+Svc Req Fail# FWA   -   Svc_Req_Fail_VZW
+Svc Request# FWA   -   Svc_Request_VZW
+Svc Req Fail% FWA   -   query not found
+Attach Fail# FWA   -   Attach_Fail_VZW
+Attach Event# FWA   -   Attach_Event_VZW
+Attach Fail% FWA   -   query not found
+ERAB SF# FWA   -   ERAB_SF_VZW
+ERAB S# FWA   -   ERAB_S_VZW
+ERAB SF% FWA   -   query not found
+PDN Conn Fail# FWA   -   PDN_Conn_Fail_VZW
+PDN Conn# FWA   -   PDN_Conn_VZW
+PDN Conn Fail% FWA   -   query not found
+5G SGNB Add# FWA   -   5G_SGNB_Add_VZW
+5G SGNB Add Succ# FWA   -   5G_ENDC_SgNB_Add_Success_Num
+5G SGNB Add Succ% FWA   -   query not found
+5G MN MCG Rel Succ# FWA   -   5G_MN_MCG_Rel_Succ_VZW
+5G MN MCG Rel# FWA   -   5G_MN_MCG_Rel_VZW
+5G MN MCG Rel Succ% FWA   -   query not found
+5G ENDC SGNB Add Fail# FWA   -   5G_ENDC_SGNB_Add_Fail_VZW
+5G ENDC SGNB ADD# FWA   -   5G_ENDC_SGNB_ADD_VZW
+Avg First Dist (mi)   -   query not found
+Avg Last Dist (mi)   -   query not found
+Avg Serving RSRP   -   query not found
+Avg Serving RSRQ   -   query not found
+Pwr Restricted%   -   query not found
+VGood   -   query not found
+IC Setup #   -   query not found
+Ded Bearer Ac #   -   query not found
+S1HO Fail Out#   -   query not found
+S1HO Out Att#   -   query not found
+S1HO Fail Out%   -   query not found
+S1HO Fail In#   -   query not found
+S1HO In Att#   -   query not found
+S1HO Fail In%   -   query not found
+Avg Last PUSCH PWR   -   query not found
+Avg Last PUSCH SINR   -   query not found
+DL Throughput   -   4G_DL_Throughput_Kbps
+UL Throughput   -   4G_UL_Throughput_Kbps
+Avg CQI   -   query not found
+UEMS Avg PWR Headroom   -   query not found
+UEMS Avg Last PUSCH SINR   -   query not found
+DL Throughput FWA   -   4G_DL_Throughput_Kbps
+UL Throughput FWA   -   4G_UL_Throughput_Kbps
+DL Tot (KB) FWA   -   query not found
+UL Tot (KB) FWA   -   query not found
+Avg First Dist (mi) FWA   -   query not found
+Avg Last Dist (mi) FWA   -   query not found
+MIMO% FWA   -   query not found
+Avg Serving RSRP FWA   -   query not found
+Avg Serving RSRQ FWA   -   query not found
+Pwr Restricted% FWA   -   query not found
+VGood FWA   -   query not found
+IC Setup # FWA   -   query not found
+Ded Bearer Ac # FWA   -   query not found
+X2HO Fail Out# FWA   -   query not found
+X2HO Out Att# FWA   -   query not found
+X2HO Fail Out% FWA   -   query not found
+X2HO Fail In# FWA   -   query not found
+X2HO In Att# FWA   -   query not found
+X2HO Fail In% FWA   -   query not found
+X2HO Success # FWA   -   query not found
+X2HO Success % FWA   -   query not found
+S1HO Fail Out# FWA   -   query not found
+S1HO Out Att# FWA   -   query not found
+S1HO Fail Out% FWA   -   query not found
+S1HO Fail In# FWA   -   query not found
+S1HO In Att# FWA   -   query not found
+S1HO Fail In% FWA   -   query not found
+Avg Last PUSCH PWR FWA   -   query not found
+Avg Last PUSCH SINR FWA   -   query not found
+Avg CQI FWA   -   query not found
+UEMS Avg PWR Headroom FWA   -   query not found
+UEMS Avg Last PUSCH SINR FWA   -   query not found
+RRC Conn Setup Success# FWA   -   RRC_Conn_Setup_Success_VZW
+5G ENDC SGNB Add Fail% FWA   -   query not found
+Total Records 4G FWA   -   query not found
+NMCTicket   -   query not found
+KillerUEPresent   -   query not found
