@@ -1,0 +1,621 @@
+Headers
+
+Request URL
+https://rtt-staging.nss.vzwnet.com/ecdshomewebservices/KPI_outlier_KPI_list
+Request method
+POST
+Status code
+200 OK
+Remote address
+10.139.110.101:443
+Referrer policy
+strict-origin-when-cross-origin
+------
+Payload
+
+
+{network: "4G", region: "Carolina_Tennessee_4G", timezone: "US/Eastern", username: "SVC-rtt-cypress"}
+network
+: 
+"4G"
+region
+: 
+"Carolina_Tennessee_4G"
+timezone
+: 
+"US/Eastern"
+username
+: 
+"SVC-rtt-cypress"
+--------
+Prview
+
+{,…}
+data
+: 
+["LM RRC SF LTE#", "LM RRC SF CATM#", "LM RRC Setup LTE#", "LM RRC Setup CATM#", "LM RRC SF LTE%",…]
+[0 … 99]
+0
+: 
+"LM RRC SF LTE#"
+1
+: 
+"LM RRC SF CATM#"
+2
+: 
+"LM RRC Setup LTE#"
+3
+: 
+"LM RRC Setup CATM#"
+4
+: 
+"LM RRC SF LTE%"
+5
+: 
+"LM RRC SF CATM%"
+6
+: 
+"LM Init Cntxt SF#"
+7
+: 
+"LM Init Cntxt#"
+8
+: 
+"LM Init Cntxt SF%"
+9
+: 
+"LM Cntxt Drop#"
+10
+: 
+"LM Cntxt Release#"
+11
+: 
+"LM Cntxt Drop%"
+12
+: 
+"LM Svc Req Fail#"
+13
+: 
+"LM Svc Request#"
+14
+: 
+"LM Svc Req Fail%"
+15
+: 
+"LM Attach Fail#"
+16
+: 
+"LM Attach Event#"
+17
+: 
+"LM Attach Fail%"
+18
+: 
+"LM S1 SF#"
+19
+: 
+"LM S1 SC#"
+20
+: 
+"LM S1 SF%"
+21
+: 
+"LM ERAB SF#"
+22
+: 
+"LM ERAB S#"
+23
+: 
+"LM ERAB SF%"
+24
+: 
+"LM Ded Bearer AF#"
+25
+: 
+"LM Ded Bearer A#"
+26
+: 
+"LM Ded Bearer AF%"
+27
+: 
+"LM PDN Conn Fail#"
+28
+: 
+"LM PDN Conn#"
+29
+: 
+"LM PDN Conn Fail%"
+30
+: 
+"LM VSF#"
+31
+: 
+"LM VS#"
+32
+: 
+"LM VSF%"
+33
+: 
+"LM VLC#"
+34
+: 
+"LM VC#"
+35
+: 
+"LM VLC%"
+36
+: 
+"LM 5G SGNB Add#"
+37
+: 
+"LM 5G SGNB Add Succ#"
+38
+: 
+"LM 5G SGNB Add Succ%"
+39
+: 
+"LM 5G MN MCG Rel Succ#"
+40
+: 
+"LM 5G MN MCG Rel#"
+41
+: 
+"LM 5G MN MCG Rel Succ%"
+42
+: 
+"LM 5G ENDC SGNB ADD#"
+43
+: 
+"LM 5G ENDC SGNB Add Fail#"
+44
+: 
+"LM 5G ENDC SGNB Add Fail%"
+45
+: 
+"LM RRC Conn Setup Success#"
+46
+: 
+"LM RRC Conn Setup Success CATM#"
+47
+: 
+"LM UL Tot (KB)"
+48
+: 
+"LM DL Tot (KB)"
+49
+: 
+"X2HO Fail Out#"
+50
+: 
+"X2HO Out Att#"
+51
+: 
+"X2HO Fail Out%"
+52
+: 
+"X2HO Fail In#"
+53
+: 
+"X2HO In Att#"
+54
+: 
+"X2HO Fail In%"
+55
+: 
+"X2HO Success #"
+56
+: 
+"X2HO Success %"
+57
+: 
+"LM Total Records 4G"
+58
+: 
+"LM Avg First Dist (mi)"
+59
+: 
+"LM Avg Last Dist (mi)"
+60
+: 
+"LM MIMO%"
+61
+: 
+"LM Avg Serving RSRP"
+62
+: 
+"LM Avg Serving RSRQ"
+63
+: 
+"LM Pwr Restricted%"
+64
+: 
+"LM VGood"
+65
+: 
+"LM IC Setup #"
+66
+: 
+"LM Ded Bearer Ac #"
+67
+: 
+"LM S1HO Fail Out#"
+68
+: 
+"LM S1HO Out Att#"
+69
+: 
+"LM S1HO Fail Out%"
+70
+: 
+"LM S1HO Fail In#"
+71
+: 
+"LM S1HO In Att#"
+72
+: 
+"LM S1HO Fail In%"
+73
+: 
+"LM Avg Last PUSCH PWR"
+74
+: 
+"LM Avg Last PUSCH SINR"
+75
+: 
+"LM DL Throughput"
+76
+: 
+"LM UL Throughput"
+77
+: 
+"LM Avg CQI"
+78
+: 
+"LM UEMS Avg PWR Headroom"
+79
+: 
+"LM UEMS Avg Last PUSCH SINR"
+80
+: 
+"LM DL Throughput FWA"
+81
+: 
+"LM UL Throughput FWA"
+82
+: 
+"LM DL Tot (KB) FWA"
+83
+: 
+"LM UL Tot (KB) FWA"
+84
+: 
+"LM RRC Setup LTE# FWA"
+85
+: 
+"LM Init Cntxt SF# FWA"
+86
+: 
+"LM Init Cntxt# FWA"
+87
+: 
+"LM Init Cntxt SF% FWA"
+88
+: 
+"LM Cntxt Drop# FWA"
+89
+: 
+"LM Cntxt Release# FWA"
+90
+: 
+"LM Cntxt Drop% FWA"
+91
+: 
+"LM Svc Req Fail# FWA"
+92
+: 
+"LM Svc Request# FWA"
+93
+: 
+"LM Svc Req Fail% FWA"
+94
+: 
+"LM Attach Fail# FWA"
+95
+: 
+"LM Attach Event# FWA"
+96
+: 
+"LM Attach Fail% FWA"
+97
+: 
+"LM ERAB SF# FWA"
+98
+: 
+"LM ERAB S# FWA"
+99
+: 
+"LM ERAB SF% FWA"
+[100 … 141]
+100
+: 
+"LM PDN Conn Fail# FWA"
+101
+: 
+"LM PDN Conn# FWA"
+102
+: 
+"LM PDN Conn Fail% FWA"
+103
+: 
+"LM Total Records 4G FWA"
+104
+: 
+"LM 5G SGNB Add# FWA"
+105
+: 
+"LM 5G SGNB Add Succ# FWA"
+106
+: 
+"LM 5G SGNB Add Succ% FWA"
+107
+: 
+"LM 5G MN MCG Rel Succ# FWA"
+108
+: 
+"LM 5G MN MCG Rel# FWA"
+109
+: 
+"LM 5G MN MCG Rel Succ% FWA"
+110
+: 
+"LM 5G ENDC SGNB Add Fail# FWA"
+111
+: 
+"LM 5G ENDC SGNB ADD# FWA"
+112
+: 
+"LM 5G ENDC SGNB Add Fail% FWA"
+113
+: 
+"LM RRC Conn Setup Success# FWA"
+114
+: 
+"LM Avg First Dist (mi) FWA"
+115
+: 
+"LM Avg Last Dist (mi) FWA"
+116
+: 
+"LM MIMO% FWA"
+117
+: 
+"LM Avg Serving RSRP FWA"
+118
+: 
+"LM Avg Serving RSRQ FWA"
+119
+: 
+"LM Pwr Restricted% FWA"
+120
+: 
+"LM VGood FWA"
+121
+: 
+"LM IC Setup # FWA"
+122
+: 
+"LM Ded Bearer Ac # FWA"
+123
+: 
+"LM X2HO Fail Out# FWA"
+124
+: 
+"LM X2HO Out Att# FWA"
+125
+: 
+"LM X2HO Fail Out% FWA"
+126
+: 
+"LM X2HO Fail In# FWA"
+127
+: 
+"LM X2HO In Att# FWA"
+128
+: 
+"LM X2HO Fail In% FWA"
+129
+: 
+"LM X2HO Success # FWA"
+130
+: 
+"LM X2HO Success % FWA"
+131
+: 
+"LM S1HO Fail Out# FWA"
+132
+: 
+"LM S1HO Out Att# FWA"
+133
+: 
+"LM S1HO Fail Out% FWA"
+134
+: 
+"LM S1HO Fail In# FWA"
+135
+: 
+"LM S1HO In Att# FWA"
+136
+: 
+"LM S1HO Fail In% FWA"
+137
+: 
+"LM Avg Last PUSCH PWR FWA"
+138
+: 
+"LM Avg Last PUSCH SINR FWA"
+139
+: 
+"LM Avg CQI FWA"
+140
+: 
+"LM UEMS Avg PWR Headroom FWA"
+141
+: 
+"LM UEMS Avg Last PUSCH SINR FWA"
+responseCode
+: 
+200
+responseMessage
+: 
+"Success"
+-----
+Response
+
+{
+    "data": [
+        "LM RRC SF LTE#",
+        "LM RRC SF CATM#",
+        "LM RRC Setup LTE#",
+        "LM RRC Setup CATM#",
+        "LM RRC SF LTE%",
+        "LM RRC SF CATM%",
+        "LM Init Cntxt SF#",
+        "LM Init Cntxt#",
+        "LM Init Cntxt SF%",
+        "LM Cntxt Drop#",
+        "LM Cntxt Release#",
+        "LM Cntxt Drop%",
+        "LM Svc Req Fail#",
+        "LM Svc Request#",
+        "LM Svc Req Fail%",
+        "LM Attach Fail#",
+        "LM Attach Event#",
+        "LM Attach Fail%",
+        "LM S1 SF#",
+        "LM S1 SC#",
+        "LM S1 SF%",
+        "LM ERAB SF#",
+        "LM ERAB S#",
+        "LM ERAB SF%",
+        "LM Ded Bearer AF#",
+        "LM Ded Bearer A#",
+        "LM Ded Bearer AF%",
+        "LM PDN Conn Fail#",
+        "LM PDN Conn#",
+        "LM PDN Conn Fail%",
+        "LM VSF#",
+        "LM VS#",
+        "LM VSF%",
+        "LM VLC#",
+        "LM VC#",
+        "LM VLC%",
+        "LM 5G SGNB Add#",
+        "LM 5G SGNB Add Succ#",
+        "LM 5G SGNB Add Succ%",
+        "LM 5G MN MCG Rel Succ#",
+        "LM 5G MN MCG Rel#",
+        "LM 5G MN MCG Rel Succ%",
+        "LM 5G ENDC SGNB ADD#",
+        "LM 5G ENDC SGNB Add Fail#",
+        "LM 5G ENDC SGNB Add Fail%",
+        "LM RRC Conn Setup Success#",
+        "LM RRC Conn Setup Success CATM#",
+        "LM UL Tot (KB)",
+        "LM DL Tot (KB)",
+        "X2HO Fail Out#",
+        "X2HO Out Att#",
+        "X2HO Fail Out%",
+        "X2HO Fail In#",
+        "X2HO In Att#",
+        "X2HO Fail In%",
+        "X2HO Success #",
+        "X2HO Success %",
+        "LM Total Records 4G",
+        "LM Avg First Dist (mi)",
+        "LM Avg Last Dist (mi)",
+        "LM MIMO%",
+        "LM Avg Serving RSRP",
+        "LM Avg Serving RSRQ",
+        "LM Pwr Restricted%",
+        "LM VGood",
+        "LM IC Setup #",
+        "LM Ded Bearer Ac #",
+        "LM S1HO Fail Out#",
+        "LM S1HO Out Att#",
+        "LM S1HO Fail Out%",
+        "LM S1HO Fail In#",
+        "LM S1HO In Att#",
+        "LM S1HO Fail In%",
+        "LM Avg Last PUSCH PWR",
+        "LM Avg Last PUSCH SINR",
+        "LM DL Throughput",
+        "LM UL Throughput",
+        "LM Avg CQI",
+        "LM UEMS Avg PWR Headroom",
+        "LM UEMS Avg Last PUSCH SINR",
+        "LM DL Throughput FWA",
+        "LM UL Throughput FWA",
+        "LM DL Tot (KB) FWA",
+        "LM UL Tot (KB) FWA",
+        "LM RRC Setup LTE# FWA",
+        "LM Init Cntxt SF# FWA",
+        "LM Init Cntxt# FWA",
+        "LM Init Cntxt SF% FWA",
+        "LM Cntxt Drop# FWA",
+        "LM Cntxt Release# FWA",
+        "LM Cntxt Drop% FWA",
+        "LM Svc Req Fail# FWA",
+        "LM Svc Request# FWA",
+        "LM Svc Req Fail% FWA",
+        "LM Attach Fail# FWA",
+        "LM Attach Event# FWA",
+        "LM Attach Fail% FWA",
+        "LM ERAB SF# FWA",
+        "LM ERAB S# FWA",
+        "LM ERAB SF% FWA",
+        "LM PDN Conn Fail# FWA",
+        "LM PDN Conn# FWA",
+        "LM PDN Conn Fail% FWA",
+        "LM Total Records 4G FWA",
+        "LM 5G SGNB Add# FWA",
+        "LM 5G SGNB Add Succ# FWA",
+        "LM 5G SGNB Add Succ% FWA",
+        "LM 5G MN MCG Rel Succ# FWA",
+        "LM 5G MN MCG Rel# FWA",
+        "LM 5G MN MCG Rel Succ% FWA",
+        "LM 5G ENDC SGNB Add Fail# FWA",
+        "LM 5G ENDC SGNB ADD# FWA",
+        "LM 5G ENDC SGNB Add Fail% FWA",
+        "LM RRC Conn Setup Success# FWA",
+        "LM Avg First Dist (mi) FWA",
+        "LM Avg Last Dist (mi) FWA",
+        "LM MIMO% FWA",
+        "LM Avg Serving RSRP FWA",
+        "LM Avg Serving RSRQ FWA",
+        "LM Pwr Restricted% FWA",
+        "LM VGood FWA",
+        "LM IC Setup # FWA",
+        "LM Ded Bearer Ac # FWA",
+        "LM X2HO Fail Out# FWA",
+        "LM X2HO Out Att# FWA",
+        "LM X2HO Fail Out% FWA",
+        "LM X2HO Fail In# FWA",
+        "LM X2HO In Att# FWA",
+        "LM X2HO Fail In% FWA",
+        "LM X2HO Success # FWA",
+        "LM X2HO Success % FWA",
+        "LM S1HO Fail Out# FWA",
+        "LM S1HO Out Att# FWA",
+        "LM S1HO Fail Out% FWA",
+        "LM S1HO Fail In# FWA",
+        "LM S1HO In Att# FWA",
+        "LM S1HO Fail In% FWA",
+        "LM Avg Last PUSCH PWR FWA",
+        "LM Avg Last PUSCH SINR FWA",
+        "LM Avg CQI FWA",
+        "LM UEMS Avg PWR Headroom FWA",
+        "LM UEMS Avg Last PUSCH SINR FWA"
+    ],
+    "responseCode": 200,
+    "responseMessage": "Success"
+}

@@ -1,0 +1,38 @@
+Request URL
+https://rtt-staging.nss.vzwnet.com/userprofilewebservices/getAnalyticsColumns/ECDS
+Request method
+GET
+Status code
+200 OK
+Remote address
+10.139.110.101:443
+Referrer policy
+strict-origin-when-cross-origin
+
+-------------------------
+
+Preview
+
+
+{responseCode: 200, responseMessage: "Success",…}
+data
+: 
+"Subscriber_MSISDN,RecordSource,UniqueID,Sector_4G,Market_4G,eNB,RecordDuration,Market_5G,gNB,Sector_5G,IMEI,Carrier_5G,IMSI,Event_Category,FirstDistanceMi,LastDistanceMi,DU,StartTime,VoLTE_VoNR_Category,Long 4g Source,Lat 5G Target,Long 5G Target,Distance between Source 4G & Target 5G (miles),Event_List,Last_Distance_Miles_DU_VZW,SipFailures,Session_Status,5G_DL_Throughput_Mbps,5G_UL_Throughput_Mbps,DL Total KB,UL Total KB,UEMS Last PUSCH SINR Sum,UEMS Last PUSCH SINR Count,Band5G,SipDrop,BandName5G,CQI Denom,EARFCN,NRARFCN,SipCalledDigits,Starting_Market,BandMode5G,SipSetupFailure,Starting_eNB,Starting_Sector,CQI Num,SipCallingDigits,SipSetupTimeout,4G_DL_Throughput_Kbps,4G_UL_Throughput_Kbps,5G_ENDC_SgNB_Add_Success_Num,5G_ENDC_SGNB_Drops_Num,Lat 4g Source,STARTING_CELL,EndTime,MfgModel,Carrier_4G,CUCP_X2_RRC_TRANSFER_SERVING_SINR,AMF_INITIAL_REG_EVENT_RESULT,AMF_AN_RELEASE_GNODEB_UE_NGAP_ID,AMF_AN_RELEASE_AMF_UE_NGAP_ID,Mobile_Operator_VZW"
+responseCode
+: 
+200
+responseMessage
+: 
+"Success"
+
+----
+Response
+
+{
+    "responseCode": 200,
+    "responseMessage": "Success",
+    "data": "Subscriber_MSISDN,RecordSource,UniqueID,Sector_4G,Market_4G,eNB,RecordDuration,Market_5G,gNB,Sector_5G,IMEI,Carrier_5G,IMSI,Event_Category,FirstDistanceMi,LastDistanceMi,DU,StartTime,VoLTE_VoNR_Category,Long 4g Source,Lat 5G Target,Long 5G Target,Distance between Source 4G & Target 5G (miles),Event_List,Last_Distance_Miles_DU_VZW,SipFailures,Session_Status,5G_DL_Throughput_Mbps,5G_UL_Throughput_Mbps,DL Total KB,UL Total KB,UEMS Last PUSCH SINR Sum,UEMS Last PUSCH SINR Count,Band5G,SipDrop,BandName5G,CQI Denom,EARFCN,NRARFCN,SipCalledDigits,Starting_Market,BandMode5G,SipSetupFailure,Starting_eNB,Starting_Sector,CQI Num,SipCallingDigits,SipSetupTimeout,4G_DL_Throughput_Kbps,4G_UL_Throughput_Kbps,5G_ENDC_SgNB_Add_Success_Num,5G_ENDC_SGNB_Drops_Num,Lat 4g Source,STARTING_CELL,EndTime,MfgModel,Carrier_4G,CUCP_X2_RRC_TRANSFER_SERVING_SINR,AMF_INITIAL_REG_EVENT_RESULT,AMF_AN_RELEASE_GNODEB_UE_NGAP_ID,AMF_AN_RELEASE_AMF_UE_NGAP_ID,Mobile_Operator_VZW"
+}
+
+----
+

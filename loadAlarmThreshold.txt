@@ -1,0 +1,57 @@
+Request URL
+https://rtt-staging.nss.vzwnet.com/userprofilewebservices/loadAlarmThreshold?vendor=ECDS&role=engg&userId=SVC-rtt-cypress
+Request method
+GET
+Status code
+200 OK
+Remote address
+10.139.110.101:443
+Referrer policy
+strict-origin-when-cross-origin
+-----
+Payload
+
+vendor
+ECDS
+role
+engg
+userId
+SVC-rtt-cypress
+----
+Preview
+
+{vendor: "ECDS", dynamicThresholdProfileId: 2,…}
+dynamicThresholdProfileId
+: 
+2
+userConfiguration
+: 
+{default_mask: 134217474, high_mask: 204, medium_mask: 33, low_mask: 16}
+default_mask
+: 
+134217474
+high_mask
+: 
+204
+low_mask
+: 
+16
+medium_mask
+: 
+33
+vendor
+: 
+"ECDS"
+-------
+Response
+
+{
+    "vendor": "ECDS",
+    "dynamicThresholdProfileId": 2,
+    "userConfiguration": {
+        "default_mask": 134217474,
+        "high_mask": 204,
+        "medium_mask": 33,
+        "low_mask": 16
+    }
+}

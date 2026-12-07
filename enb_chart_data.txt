@@ -1,0 +1,422 @@
+Headers
+
+Request URL
+https://rtt-staging.nss.vzwnet.com/ecdsstatwebservices/enb_chart_data
+Request method
+POST
+Status code
+200 OK
+Remote address
+10.139.110.101:443
+Referrer policy
+strict-origin-when-cross-origin
+
+
+------
+
+Payload
+
+
+{network: "4G", region: "Carolina_Tennessee_4G", timezone: "US/Eastern", username: "SVC-rtt-cypress"}
+network
+: 
+"4G"
+region
+: 
+"Carolina_Tennessee_4G"
+timezone
+: 
+"US/Eastern"
+username
+: 
+"SVC-rtt-cypress"
+-----
+Preview
+
+{columnHeader: null,…}
+columnHeader
+: 
+null
+data
+: 
+["RRC SF CATM#", "RRC SF LTE#", "RRC Setup CATM#", "RRC Setup LTE#", "RRC SF CATM%", "RRC SF LTE%",…]
+0
+: 
+"RRC SF CATM#"
+1
+: 
+"RRC SF LTE#"
+2
+: 
+"RRC Setup CATM#"
+3
+: 
+"RRC Setup LTE#"
+4
+: 
+"RRC SF CATM%"
+5
+: 
+"RRC SF LTE%"
+6
+: 
+"Init Cntxt SF#"
+7
+: 
+"Init Cntxt#"
+8
+: 
+"Init Cntxt SF%"
+9
+: 
+"Cntxt Drop#"
+10
+: 
+"Cntxt Release#"
+11
+: 
+"Cntxt Drop%"
+12
+: 
+"Svc Req Fail#"
+13
+: 
+"Svc Request#"
+14
+: 
+"Svc Req Fail%"
+15
+: 
+"Attach Fail#"
+16
+: 
+"Attach Event#"
+17
+: 
+"Attach Fail%"
+18
+: 
+"S1 SF#"
+19
+: 
+"S1 SC#"
+20
+: 
+"S1 SF%"
+21
+: 
+"ERAB SF#"
+22
+: 
+"ERAB S#"
+23
+: 
+"ERAB SF%"
+24
+: 
+"Ded Bearer AF#"
+25
+: 
+"Ded Bearer A#"
+26
+: 
+"Ded Bearer AF%"
+27
+: 
+"PDN Conn Fail#"
+28
+: 
+"PDN Conn#"
+29
+: 
+"PDN Conn Fail%"
+30
+: 
+"VSF#"
+31
+: 
+"VS#"
+32
+: 
+"VSF%"
+33
+: 
+"VLC#"
+34
+: 
+"VC#"
+35
+: 
+"VLC%"
+36
+: 
+"5G SGNB Add#"
+37
+: 
+"5G SGNB Add Succ#"
+38
+: 
+"5G SGNB Add Succ%"
+39
+: 
+"5G MN MCG Rel Succ#"
+40
+: 
+"5G MN MCG Rel#"
+41
+: 
+"5G MN MCG Rel Succ%"
+42
+: 
+"First Dist Sum"
+43
+: 
+"First Dist Count"
+44
+: 
+"Avg First Dist (mi)"
+45
+: 
+"Last Dist Sum"
+46
+: 
+"Last Dist Count"
+47
+: 
+"Avg Last Dist (mi)"
+48
+: 
+"MIMO Num"
+49
+: 
+"MIMO Denom"
+50
+: 
+"MIMO%"
+51
+: 
+"Avg Serving RSRP-Num"
+52
+: 
+"Avg Serving RSRP-Denom"
+53
+: 
+"Avg Serving RSRP"
+54
+: 
+"Avg Serving RSRQ-Num"
+55
+: 
+"Avg Serving RSRQ-Denom"
+56
+: 
+"Avg Serving RSRQ"
+57
+: 
+"Pwr Restricted Num"
+58
+: 
+"Pwr Restricted Denom"
+59
+: 
+"Pwr Restricted%"
+60
+: 
+"5G ENDC SGNB Add Fail#"
+61
+: 
+"5G ENDC SGNB ADD#"
+62
+: 
+"5G ENDC SGNB Add Fail%"
+63
+: 
+"VGood"
+64
+: 
+"IC Setup #"
+65
+: 
+"Ded Bearer Ac #"
+66
+: 
+"Total Records 4G"
+67
+: 
+"X2HO Fail Out#"
+68
+: 
+"X2HO Out Att#"
+69
+: 
+"X2HO Fail Out%"
+70
+: 
+"X2HO Fail In#"
+71
+: 
+"X2HO In Att#"
+72
+: 
+"X2HO Fail In%"
+73
+: 
+"X2HO Success #"
+74
+: 
+"X2HO Success %"
+75
+: 
+"S1HO Fail Out#"
+76
+: 
+"S1HO Out Att#"
+77
+: 
+"S1HO Fail Out%"
+78
+: 
+"S1HO Fail In#"
+79
+: 
+"S1HO In Att#"
+80
+: 
+"S1HO Fail In%"
+81
+: 
+"Avg Last PUSCH PWR-SUM"
+82
+: 
+"Avg Last PUSCH PWR-CNT"
+83
+: 
+"Avg Last PUSCH PWR"
+84
+: 
+"Avg Last PUSCH SINR-SUM"
+85
+: 
+"Avg Last PUSCH SINR-CNT"
+86
+: 
+"Avg Last PUSCH SINR"
+87
+: 
+"RRC Conn Setup Success#"
+88
+: 
+"RRC Conn Setup Success CATM#"
+89
+: 
+"UL Tot (KB)"
+90
+: 
+"DL Tot (KB)"
+responseCode
+: 
+200
+responseMessage
+: 
+"Success"
+------
+Response
+
+{
+    "columnHeader": null,
+    "data": [
+        "RRC SF CATM#",
+        "RRC SF LTE#",
+        "RRC Setup CATM#",
+        "RRC Setup LTE#",
+        "RRC SF CATM%",
+        "RRC SF LTE%",
+        "Init Cntxt SF#",
+        "Init Cntxt#",
+        "Init Cntxt SF%",
+        "Cntxt Drop#",
+        "Cntxt Release#",
+        "Cntxt Drop%",
+        "Svc Req Fail#",
+        "Svc Request#",
+        "Svc Req Fail%",
+        "Attach Fail#",
+        "Attach Event#",
+        "Attach Fail%",
+        "S1 SF#",
+        "S1 SC#",
+        "S1 SF%",
+        "ERAB SF#",
+        "ERAB S#",
+        "ERAB SF%",
+        "Ded Bearer AF#",
+        "Ded Bearer A#",
+        "Ded Bearer AF%",
+        "PDN Conn Fail#",
+        "PDN Conn#",
+        "PDN Conn Fail%",
+        "VSF#",
+        "VS#",
+        "VSF%",
+        "VLC#",
+        "VC#",
+        "VLC%",
+        "5G SGNB Add#",
+        "5G SGNB Add Succ#",
+        "5G SGNB Add Succ%",
+        "5G MN MCG Rel Succ#",
+        "5G MN MCG Rel#",
+        "5G MN MCG Rel Succ%",
+        "First Dist Sum",
+        "First Dist Count",
+        "Avg First Dist (mi)",
+        "Last Dist Sum",
+        "Last Dist Count",
+        "Avg Last Dist (mi)",
+        "MIMO Num",
+        "MIMO Denom",
+        "MIMO%",
+        "Avg Serving RSRP-Num",
+        "Avg Serving RSRP-Denom",
+        "Avg Serving RSRP",
+        "Avg Serving RSRQ-Num",
+        "Avg Serving RSRQ-Denom",
+        "Avg Serving RSRQ",
+        "Pwr Restricted Num",
+        "Pwr Restricted Denom",
+        "Pwr Restricted%",
+        "5G ENDC SGNB Add Fail#",
+        "5G ENDC SGNB ADD#",
+        "5G ENDC SGNB Add Fail%",
+        "VGood",
+        "IC Setup #",
+        "Ded Bearer Ac #",
+        "Total Records 4G",
+        "X2HO Fail Out#",
+        "X2HO Out Att#",
+        "X2HO Fail Out%",
+        "X2HO Fail In#",
+        "X2HO In Att#",
+        "X2HO Fail In%",
+        "X2HO Success #",
+        "X2HO Success %",
+        "S1HO Fail Out#",
+        "S1HO Out Att#",
+        "S1HO Fail Out%",
+        "S1HO Fail In#",
+        "S1HO In Att#",
+        "S1HO Fail In%",
+        "Avg Last PUSCH PWR-SUM",
+        "Avg Last PUSCH PWR-CNT",
+        "Avg Last PUSCH PWR",
+        "Avg Last PUSCH SINR-SUM",
+        "Avg Last PUSCH SINR-CNT",
+        "Avg Last PUSCH SINR",
+        "RRC Conn Setup Success#",
+        "RRC Conn Setup Success CATM#",
+        "UL Tot (KB)",
+        "DL Tot (KB)"
+    ],
+    "responseCode": 200,
+    "responseMessage": "Success"
+}

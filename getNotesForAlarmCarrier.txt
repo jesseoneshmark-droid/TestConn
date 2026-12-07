@@ -1,0 +1,53 @@
+Request URL
+https://rtt-staging.nss.vzwnet.com/usernoteswebservices/getNotesForAlarmCarrier
+Request method
+POST
+Status code
+200 OK
+Remote address
+10.139.110.101:443
+Referrer policy
+strict-origin-when-cross-origin
+
+----
+payload
+
+{startDate: "2026-12-07 11:05:00.000", endDate: "2026-12-07 12:05:00.000", marketIds: [154],…}
+endDate
+: 
+"2026-12-07 12:05:00.000"
+marketIds
+: 
+[154]
+0
+: 
+154
+network
+: 
+"4G"
+region
+: 
+"Carolina_Tennessee"
+startDate
+: 
+"2026-12-07 11:05:00.000"
+---
+Preview
+
+{154.508.3.1: "Yes", 154.508.3.6: "Yes", 154.1.1.2: "Yes", 154.1.3.1: "Yes"}
+154.1.1.2
+: 
+"Yes"
+154.1.3.1
+: 
+"Yes"
+154.508.3.1
+: 
+"Yes"
+154.508.3.6
+: 
+"Yes"
+-----
+Response
+
+{"154.508.3.1":"Yes","154.508.3.6":"Yes","154.1.1.2":"Yes","154.1.3.1":"Yes"}

@@ -1,0 +1,861 @@
+Request URL
+https://rtt-staging.nss.vzwnet.com/tooltipwebservices/getAllTooltipDataLegacy
+Request method
+POST
+Status code
+200 OK
+Remote address
+10.139.110.101:443
+Referrer policy
+strict-origin-when-cross-origin
+-----
+Payload
+
+{screenName: "",…}
+columns
+: 
+["Market_4G", "eNB", "Sector_4G", "Carrier_4G", "Market_5G", "gNB", "DU", "Sector_5G", "Carrier_5G",…]
+0
+: 
+"Market_4G"
+1
+: 
+"eNB"
+2
+: 
+"Sector_4G"
+3
+: 
+"Carrier_4G"
+4
+: 
+"Market_5G"
+5
+: 
+"gNB"
+6
+: 
+"DU"
+7
+: 
+"Sector_5G"
+8
+: 
+"Carrier_5G"
+9
+: 
+"Lat 4g Source"
+10
+: 
+"Long 4g Source"
+11
+: 
+"Lat 5G Target"
+12
+: 
+"Long 5G Target"
+13
+: 
+"Distance between Source 4G & Target 5G (miles)"
+14
+: 
+"SipFailures"
+15
+: 
+"SipDrop"
+16
+: 
+"SipSetupFailure"
+17
+: 
+"SipSetupTimeout"
+18
+: 
+"MfgModel"
+19
+: 
+"Subscriber_MSISDN"
+20
+: 
+"IMEI"
+21
+: 
+"IMSI"
+22
+: 
+"VoLTE_VoNR_Category"
+23
+: 
+"RecordSource"
+24
+: 
+"RecordDuration"
+25
+: 
+"ECDS_Version"
+26
+: 
+"StartTime"
+27
+: 
+"Session_Status"
+28
+: 
+"EndTime"
+29
+: 
+"Event_Category"
+30
+: 
+"FirstDistanceMi"
+31
+: 
+"LastDistanceMi"
+32
+: 
+"Last_Distance_Miles_DU_VZW"
+33
+: 
+"VoLTE_Category"
+screenName
+: 
+""
+timezone
+: 
+"US/Eastern"
+username
+: 
+"SVC-rtt-cypress"
+vendor
+: 
+"ECDS"
+------
+Preview
+
+{screenName: "",…}
+columns
+: 
+["Market_4G", "eNB", "Sector_4G", "Carrier_4G", "Market_5G", "gNB", "DU", "Sector_5G", "Carrier_5G",…]
+0
+: 
+"Market_4G"
+1
+: 
+"eNB"
+2
+: 
+"Sector_4G"
+3
+: 
+"Carrier_4G"
+4
+: 
+"Market_5G"
+5
+: 
+"gNB"
+6
+: 
+"DU"
+7
+: 
+"Sector_5G"
+8
+: 
+"Carrier_5G"
+9
+: 
+"Lat 4g Source"
+10
+: 
+"Long 4g Source"
+11
+: 
+"Lat 5G Target"
+12
+: 
+"Long 5G Target"
+13
+: 
+"Distance between Source 4G & Target 5G (miles)"
+14
+: 
+"SipFailures"
+15
+: 
+"SipDrop"
+16
+: 
+"SipSetupFailure"
+17
+: 
+"SipSetupTimeout"
+18
+: 
+"MfgModel"
+19
+: 
+"Subscriber_MSISDN"
+20
+: 
+"IMEI"
+21
+: 
+"IMSI"
+22
+: 
+"VoLTE_VoNR_Category"
+23
+: 
+"RecordSource"
+24
+: 
+"RecordDuration"
+25
+: 
+"ECDS_Version"
+26
+: 
+"StartTime"
+27
+: 
+"Session_Status"
+28
+: 
+"EndTime"
+29
+: 
+"Event_Category"
+30
+: 
+"FirstDistanceMi"
+31
+: 
+"LastDistanceMi"
+32
+: 
+"Last_Distance_Miles_DU_VZW"
+33
+: 
+"VoLTE_Category"
+screenName
+: 
+""
+timezone
+: 
+"US/Eastern"
+username
+: 
+"SVC-rtt-cypress"
+vendor
+: 
+"ECDS"
+-----------
+Response
+
+{
+    "responseCode": 200,
+    "responseMessage": "Success",
+    "data": [
+        {
+            "columnName": null,
+            "createdBy": "svc-rtt-zap-scan",
+            "createdDate": "2024-01-11T13:34:53.308Z",
+            "dataType": null,
+            "description": "Field Name: EndTime\r\nOriginal Node: Common\r\nRecord Type: RRC/Bearer/Detach\r\nType/Format: YYYY-MM-DD HH:MM:SS.msec\r\nDescription: \r\n",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "svc-rtt-zap-scan",
+            "lastUpdatedDate": "2024-02-13T17:12:26.186Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "EndTime",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "SVC-rtt-zap-scan",
+            "createdDate": "2023-10-27T16:53:00.142Z",
+            "dataType": null,
+            "description": "Field Name: Session_Status\r\nOriginal Node: Computed\r\nRecord Type: RRC/Bearer/Detach\r\nType/Format: ENUM\r\nDescription: Overall session status\r\nEnum: \r\n1 (ERAB_SETUP_FAILURE; Orig Node: Computed)\r\n2 (RRC_CONNECT_FAILURE; Orig Node: Computed)\r\n3 (S1_SIG_CONN_FAILURE; Orig Node: Computed)\r\n4 (INITIALCTXT_SETUP_FAILURE; Orig Node: Computed)\r\n5 (ATTACH_FAILURE; Orig Node: Computed)\r\n6 (DEDICATEDBEARER_SETUP_FAILURE; Orig Node: Computed)\r\n7 (PDNCONNECTION_FAILURE; Orig Node: Computed)\r\n8 (CTXT_RELEASE; Orig Node: Computed)\r\n9 (PDN_DISCONNECTION; Orig Node: Computed)\r\n10 (DETACH; Orig Node: Computed)\r\n11 (HO_ISSUE (Deprecated); Orig Node: Computed)\r\n12 (TIMER_EXPIRY; Orig Node: Computed)\r\n13 (INTERNAL_BEARER_ERROR; Orig Node: Computed)\r\n14 (INTERNAL_UE_ERROR; Orig Node: Computed)\r\n15 (CTUM_MISSING; Orig Node: Computed)\r\n16 (SESSION_CREATION_FAILURE; Orig Node: Computed)\r\n17 (SERVICE_REQUEST_FAILURE; Orig Node: Computed)\r\n18 (BEARER_MODIFICATION_FAILURE; Orig Node: Computed)\r\n19 (DEDICATED_BEARER_DEACTIVATION; Orig Node: Computed)\r\n20 (CELL_MEAS; Orig Node: Computed)\r\n21 (RRC_CONN_RE_ESTABLISH_FAILURE; Orig Node: Computed)\r\n22 (ERAB_RELEASE_DATA_LOST; Orig Node: Computed)\r\n23 (INCOMPLETE_CTXT_RELEASE; Orig Node: Computed)\r\n24 (PARTIAL_eFEMTO; Orig Node: Computed)\r\n25 (HO_TO_eFEMTO; Orig Node: Computed)\r\n26 (PGW_SESSION_CREATION_FAILURE; Orig Node: Computed)\r\n27 (PGW_BEARER_MODIFICATION_FAILURE; Orig Node: Computed)\r\n28 (PGW_S6B_AUTHORIZATION_FAILURE; Orig Node: Computed)\r\n29 (PGW_SESSION_INFO_FAILURE; Orig Node: Computed)\r\n30 (PGW_GX_INIT_FAILURE; Orig Node: Computed)\r\n31 (PGW_GX_UPDATE_FAILURE; Orig Node: Computed)\r\n32 (PGW_GX_TERMINATE_FAILURE; Orig Node: Computed)\r\n33 (PGW_GX_REAUTHORIZE_FAILURE; Orig Node: Computed)\r\n34 (PGW_S6B_TERMINATION_FAILURE; Orig Node: Computed)\r\n35 (PGW_GY_CC_INIT_FAILURE; Orig Node: Computed)\r\n36 (PGW_GY_CC_UPDATE_FAILURE; Orig Node: Computed)\r\n37 (PGW_GY_CC_TERMINATE_FAILURE; Orig Node: Computed)\r\n38 (PGW_GY_CC_EVENT_FAILURE; Orig Node: Computed)\r\n39 (ATTACH_SUCCESS; Orig Node: Computed)\r\n95 (PCMD_PROCID23_PROCEDURE; Orig Node: Computed)\r\n96 (PCMD_EFEMTO_PROCEDURE; Orig Node: Computed)\r\n97 (SAMSUNG_5G_NR_REPORT; Orig Node: Computed)\r\n98 (5G_CELL_MEAS; Orig Node: Computed)\r\n99 (5G_PERIODIC_REPORT; Orig Node: Computed)\r\n100 (PCMD_UNSUPPORTED; Orig Node: Computed)\r\n50 (NR_INITIAL_REGISTRATION_SUCCESS; Orig Node: Computed)\r\n51 (NR_DEREGISTRATION; Orig Node: Computed)\r\n52 (NR_INITIAL_REGISTRATION_FAILURE; Orig Node: Computed)\r\n53 (NR_PDU_SESSION_ESTABLISHMENT; Orig Node: Computed)\r\n54 (NR_CONTEXT_RELEASE; Orig Node: Computed)\r\n55 (AMF_PDU_SESSION_ESTAB_FAILURE; Orig Node: Computed)\r\n56 (AMF_SERVICE_REQUEST_FAILURE; Orig Node: Computed)\r\n57 (AMF_REGISTRATION_UPDATE_FAILURE; Orig Node: Computed)\r\n58 (PDU_SESSION_CREATION_FAILURE; Orig Node: Computed)\r\n59 (PDU_SESSION_UPDATE_FAILURE; Orig Node: Computed)\r\n60 (PFCP_SESSION_ESTAB_FAILURE; Orig Node: Computed)\r\n61 (PFCP_SESSION_MODIFICATION_FAILURE; Orig Node: Computed)\r\n62 (CUCP_PROC_RRC_ESTAB_FAILURE; Orig Node: Computed)\r\n63 (CUCP_PROC_NG_SIG_CONN_ESTAB_FAILURE; Orig Node: Computed)\r\n64 (CUCP_PROC_INITIAL_CTXT_ESTAB_FAILURE; Orig Node: Computed)\r\n65 (CUCP_PROC_RRC_REESTAB_FAILURE; Orig Node: Computed)\r\n66 (CUCP_PROC_PDU_SESSION_RESOURCE_SETUP_FAILURE; Orig Node: Computed)\r\n67 (CUCP_PROC_PDU_SESSION_RESOURCE_MODIFY_FAILURE; Orig Node: Computed)\r\n68 (CUCP_PROC_ENDC_SETUP_FAILURE; Orig Node: Computed)\r\n69 (CUCP_PROC_X2_SGNB_CHANGE_FAILURE; Orig Node: Computed)\r\n70 (CUCP_PROC_X2_SN_INITIATED_SGNB_MODIFICATION_FAILURE; Orig Node: Computed)\r\n71 (CUCP_PROC_MN_NRDC_SETUP_FAILURE; Orig Node: Computed)\r\n72 (INTERNAL_PROC_X2_SGNB_ADDITION; Orig Node: Computed)\r\n73 (INTERNAL_PROC_X2_MN_INIT_SGNB_MOD; Orig Node: Computed)\r\n90 (PERIODIC_TIMEOUT_REPORT; Orig Node: Computed)\r\n",
+            "displayName": null,
+            "enums": "\n1 (ERAB_SETUP_FAILURE; Orig Node: Computed)\n2 (RRC_CONNECT_FAILURE; Orig Node: Computed)\n3 (S1_SIG_CONN_FAILURE; Orig Node: Computed)\n4 (INITIALCTXT_SETUP_FAILURE; Orig Node: Computed)\n5 (ATTACH_FAILURE; Orig Node: Computed)\n6 (DEDICATEDBEARER_SETUP_FAILURE; Orig Node: Computed)\n7 (PDNCONNECTION_FAILURE; Orig Node: Computed)\n8 (CTXT_RELEASE; Orig Node: Computed)\n9 (PDN_DISCONNECTION; Orig Node: Computed)\n10 (DETACH; Orig Node: Computed)\n11 (HO_ISSUE (Deprecated); Orig Node: Computed)\n12 (TIMER_EXPIRY; Orig Node: Computed)\n13 (INTERNAL_BEARER_ERROR; Orig Node: Computed)\n14 (INTERNAL_UE_ERROR; Orig Node: Computed)\n15 (CTUM_MISSING; Orig Node: Computed)\n16 (SESSION_CREATION_FAILURE; Orig Node: Computed)\n17 (SERVICE_REQUEST_FAILURE; Orig Node: Computed)\n18 (BEARER_MODIFICATION_FAILURE; Orig Node: Computed)\n19 (DEDICATED_BEARER_DEACTIVATION; Orig Node: Computed)\n20 (CELL_MEAS; Orig Node: Computed)\n21 (RRC_CONN_RE_ESTABLISH_FAILURE; Orig Node: Computed)\n22 (ERAB_RELEASE_DATA_LOST; Orig Node: Computed)\n23 (INCOMPLETE_CTXT_RELEASE; Orig Node: Computed)\n24 (PARTIAL_eFEMTO; Orig Node: Computed)\n25 (HO_TO_eFEMTO; Orig Node: Computed)\n26 (PGW_SESSION_CREATION_FAILURE; Orig Node: Computed)\n27 (PGW_BEARER_MODIFICATION_FAILURE; Orig Node: Computed)\n28 (PGW_S6B_AUTHORIZATION_FAILURE; Orig Node: Computed)\n29 (PGW_SESSION_INFO_FAILURE; Orig Node: Computed)\n30 (PGW_GX_INIT_FAILURE; Orig Node: Computed)\n31 (PGW_GX_UPDATE_FAILURE; Orig Node: Computed)\n32 (PGW_GX_TERMINATE_FAILURE; Orig Node: Computed)\n33 (PGW_GX_REAUTHORIZE_FAILURE; Orig Node: Computed)\n34 (PGW_S6B_TERMINATION_FAILURE; Orig Node: Computed)\n35 (PGW_GY_CC_INIT_FAILURE; Orig Node: Computed)\n36 (PGW_GY_CC_UPDATE_FAILURE; Orig Node: Computed)\n37 (PGW_GY_CC_TERMINATE_FAILURE; Orig Node: Computed)\n38 (PGW_GY_CC_EVENT_FAILURE; Orig Node: Computed)\n39 (ATTACH_SUCCESS; Orig Node: Computed)\n95 (PCMD_PROCID23_PROCEDURE; Orig Node: Computed)\n96 (PCMD_EFEMTO_PROCEDURE; Orig Node: Computed)\n97 (SAMSUNG_5G_NR_REPORT; Orig Node: Computed)\n98 (5G_CELL_MEAS; Orig Node: Computed)\n99 (5G_PERIODIC_REPORT; Orig Node: Computed)\n100 (PCMD_UNSUPPORTED; Orig Node: Computed)\n50 (NR_INITIAL_REGISTRATION_SUCCESS; Orig Node: Computed)\n51 (NR_DEREGISTRATION; Orig Node: Computed)\n52 (NR_INITIAL_REGISTRATION_FAILURE; Orig Node: Computed)\n53 (NR_PDU_SESSION_ESTABLISHMENT; Orig Node: Computed)\n54 (NR_CONTEXT_RELEASE; Orig Node: Computed)\n55 (AMF_PDU_SESSION_ESTAB_FAILURE; Orig Node: Computed)\n56 (AMF_SERVICE_REQUEST_FAILURE; Orig Node: Computed)\n57 (AMF_REGISTRATION_UPDATE_FAILURE; Orig Node: Computed)\n58 (PDU_SESSION_CREATION_FAILURE; Orig Node: Computed)\n59 (PDU_SESSION_UPDATE_FAILURE; Orig Node: Computed)\n60 (PFCP_SESSION_ESTAB_FAILURE; Orig Node: Computed)\n61 (PFCP_SESSION_MODIFICATION_FAILURE; Orig Node: Computed)\n62 (CUCP_PROC_RRC_ESTAB_FAILURE; Orig Node: Computed)\n63 (CUCP_PROC_NG_SIG_CONN_ESTAB_FAILURE; Orig Node: Computed)\n64 (CUCP_PROC_INITIAL_CTXT_ESTAB_FAILURE; Orig Node: Computed)\n65 (CUCP_PROC_RRC_REESTAB_FAILURE; Orig Node: Computed)\n66 (CUCP_PROC_PDU_SESSION_RESOURCE_SETUP_FAILURE; Orig Node: Computed)\n67 (CUCP_PROC_PDU_SESSION_RESOURCE_MODIFY_FAILURE; Orig Node: Computed)\n68 (CUCP_PROC_ENDC_SETUP_FAILURE; Orig Node: Computed)\n69 (CUCP_PROC_X2_SGNB_CHANGE_FAILURE; Orig Node: Computed)\n70 (CUCP_PROC_X2_SN_INITIATED_SGNB_MODIFICATION_FAILURE; Orig Node: Computed)\n71 (CUCP_PROC_MN_NRDC_SETUP_FAILURE; Orig Node: Computed)\n72 (INTERNAL_PROC_X2_SGNB_ADDITION; Orig Node: Computed)\n73 (INTERNAL_PROC_X2_MN_INIT_SGNB_MOD; Orig Node: Computed)\n75 (AMF_PAGING_ABORT; Orig Node: Computed)\n90 (PERIODIC_TIMEOUT_REPORT; Orig Node: Computed)",
+            "isDefault": null,
+            "lastUpdatedBy": "SVC-rtt-zap-scan",
+            "lastUpdatedDate": "2024-01-09T02:24:49.872Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "Session_Status",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "tarveaa",
+            "createdDate": "2024-11-15T05:07:21.120Z",
+            "dataType": null,
+            "description": "Field Name: VoLTE_VoNR_Category\r\nOriginal Node: Unknown\r\nRecord Type: \r\nType/Format: \r\nDescription: Verizon defined field or not found in schema.\r\n",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "tarveaa",
+            "lastUpdatedDate": "2024-11-15T16:04:35.349Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "VoLTE_VoNR_Category",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "medasr3",
+            "createdDate": "2024-01-10T16:15:16.760Z",
+            "dataType": null,
+            "description": "Field Name: StartTime\nOriginal Node: Common\nRecord Type: RRC/Bearer/Detach\nType/Format: YYYY-MM-DD HH:MM:SS.msec\nDescription: TEST1\n",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "medasr3",
+            "lastUpdatedDate": "2026-05-12T16:17:55.453Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "StartTime",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "v795191",
+            "createdDate": "2023-10-20T10:57:11.998Z",
+            "dataType": null,
+            "description": "Field Name: SipDrop\n VZ AI Description: Indicates if the SIP call was dropped.",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": null,
+            "lastUpdatedDate": null,
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "SipDrop",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "v795191",
+            "createdDate": "2023-10-20T10:57:11.998Z",
+            "dataType": null,
+            "description": "Field Name: SipSetupTimeout\n VZ AI Description: Indicates if the SIP call setup timed out.",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": null,
+            "lastUpdatedDate": null,
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "SipSetupTimeout",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "SVC-rtt-zap-scan",
+            "createdDate": "2023-11-08T22:21:53.413Z",
+            "dataType": null,
+            "description": "Field Name: Sector_4G\n VZ AI Description: The sector of the eNodeB that the device is connected to.",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "SVC-rtt-zap-scan",
+            "lastUpdatedDate": "2024-06-03T21:07:57.668Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "Sector_4G",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "SVC-rtt-zap-scan",
+            "createdDate": "2023-11-08T22:14:02.788Z",
+            "dataType": null,
+            "description": "Field Name: Market_5G\n VZ AI Description: The market of the 5G network.",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "SVC-rtt-zap-scan",
+            "lastUpdatedDate": "2024-04-10T19:16:21.314Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "Market_5G",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "v795191",
+            "createdDate": "2023-10-20T10:57:11.998Z",
+            "dataType": null,
+            "description": "Field Name: SipSetupFailure\n VZ AI Description: Indicates if the SIP call setup failed.",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": null,
+            "lastUpdatedDate": null,
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "SipSetupFailure",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "tarveaa",
+            "createdDate": "2024-11-15T17:07:36.415Z",
+            "dataType": null,
+            "description": "Field Name: RecordDuration\n VZ AI Description: The duration of the call record.",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "tarveaa",
+            "lastUpdatedDate": "2024-11-15T18:02:55.839Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "RecordDuration",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "tarveaa",
+            "createdDate": "2024-05-10T08:52:20.025Z",
+            "dataType": null,
+            "description": "Field Name: IMEI\n International Mobile Equipment Identity - A unique identifier for the device.",
+            "displayName": null,
+            "enums": "AI Excluded",
+            "isDefault": null,
+            "lastUpdatedBy": "tarveaa",
+            "lastUpdatedDate": "2024-11-21T19:06:15.416Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "IMEI",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "SVC-rtt-zap-scan",
+            "createdDate": "2023-11-08T22:21:16.423Z",
+            "dataType": null,
+            "description": "Field Name: Carrier_4G\n VZ AI Description: The carrier of the 4G network.",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "SVC-rtt-zap-scan",
+            "lastUpdatedDate": "2024-03-15T18:52:49.203Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "Carrier_4G",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "boyave3",
+            "createdDate": "2023-11-06T16:26:40.621Z",
+            "dataType": null,
+            "description": "Field Name: LastDistanceMi\n The distance in miles between the device and the serving cell tower at the end of the call.",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "boyave3",
+            "lastUpdatedDate": "2023-11-06T16:26:40.508Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "LastDistanceMi",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "tarveaa",
+            "createdDate": "2024-02-12T17:52:23.013Z",
+            "dataType": null,
+            "description": "Field Name: Subscriber_MSISDN\n VZ AI Description: The subscriber's MSISDN (mobile subscriber integrated services digital network number).",
+            "displayName": null,
+            "enums": "AI Excluded",
+            "isDefault": null,
+            "lastUpdatedBy": "tarveaa",
+            "lastUpdatedDate": "2024-11-21T19:06:32.196Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "Subscriber_MSISDN",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "medasr3",
+            "createdDate": "2024-04-17T09:55:46.256Z",
+            "dataType": null,
+            "description": "Field Name: DU\n Device Under Test - The specific device being used for testing or data collection.1234test new",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "medasr3",
+            "lastUpdatedDate": "2026-03-04T13:34:23.212Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "DU",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "SVC-rtt-zap-scan",
+            "createdDate": "2023-11-06T16:24:34.364Z",
+            "dataType": null,
+            "description": "Field Name: FirstDistanceMi\n The distance in miles between the device and the serving cell tower at the beginning of the call.",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "SVC-rtt-zap-scan",
+            "lastUpdatedDate": "2024-01-10T20:48:18.323Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "FirstDistanceMi",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "hosbr5i",
+            "createdDate": "2024-05-10T08:52:20.025Z",
+            "dataType": null,
+            "description": "Field Name: Market_4G\n VZ AI Description: The market of the 4G network.",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "hosbr5i",
+            "lastUpdatedDate": "2026-03-04T13:40:00.963Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "Market_4G",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "tarveaa",
+            "createdDate": "2024-05-16T17:38:53.908Z",
+            "dataType": null,
+            "description": "Field Name: IMSI\r\nOriginal Node: Common\r\nRecord Type: RRC/Bearer/Detach\r\nType/Format: Octet string\r\nDescription: 3GPP 36.413 ch 9.2.3.11, 3GPP 23.003 ch 2.2 for the composition and 3GPP 29.060 ch 7.7.2 for the coding.5-15 digits, TBCD (Telephony Binary Coded Decimal), each digit represented by 4 bits. Padded with '1111' for each unused digit upto a total length of 8 octets/16 digits.\nIn scenarios such as CTUM_MISSING, eNodeB failure events (scenarios where enrichment is not possible), IMSI is populated with eNodeBs1apid.\r\n",
+            "displayName": null,
+            "enums": "AI Excluded",
+            "isDefault": null,
+            "lastUpdatedBy": "tarveaa",
+            "lastUpdatedDate": "2024-11-21T19:06:04.132Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "IMSI",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "tarveaa",
+            "createdDate": "2024-01-19T08:55:01.109Z",
+            "dataType": null,
+            "description": "Field Name: ECDS_Version\nOriginal Node: Computed\nRecord Type: RRC/Bearer/Detach\nType/Format: string\nDescription: Identifier of the ECDS version\n",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "tarveaa",
+            "lastUpdatedDate": "2024-11-21T18:42:18.054Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "ECDS_Version",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "medasr3",
+            "createdDate": "2023-11-08T22:20:42.473Z",
+            "dataType": null,
+            "description": "Field Name: Carrier_5G\r\nOriginal Node: Unknown\r\nRecord Type: \r\nType/Format: \r\nDescription: Verizon defined field or not found in schema.\r\n",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "medasr3",
+            "lastUpdatedDate": "2024-02-13T16:40:48.527Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "Carrier_5G",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "SVC-rtt-zap-scan",
+            "createdDate": "2024-05-16T17:39:34.951Z",
+            "dataType": null,
+            "description": "Field Name: SipFailures\n VZ AI Description: Represents the number of Session Initiation Protocol (SIP) failures that occurred during the call. SIP is used for call setup and teardown.",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "SVC-rtt-zap-scan",
+            "lastUpdatedDate": "2024-05-17T03:09:34.838Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "SipFailures",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "SVC-rtt-zap-scan",
+            "createdDate": "2024-05-10T08:51:15.653Z",
+            "dataType": null,
+            "description": "Field Name: eNB\n VZ AI Description: The eNodeB (evolved NodeB) that the device is connected to. This is a 4G component.",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "SVC-rtt-zap-scan",
+            "lastUpdatedDate": "2024-06-03T21:09:04.729Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "eNB",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "SVC-rtt-zap-scan",
+            "createdDate": "2023-11-06T16:25:20.728Z",
+            "dataType": null,
+            "description": "Field Name: Last_Distance_Miles_DU_VZW\n VZ AI Description: Distance in miles from the device's last known location to the Distributed Unit (DU) in Verizon's network.",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "SVC-rtt-zap-scan",
+            "lastUpdatedDate": "2024-03-15T19:35:49.704Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "Last_Distance_Miles_DU_VZW",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "v795191",
+            "createdDate": "2023-10-20T10:57:11.998Z",
+            "dataType": null,
+            "description": "Field Name: Sector_5G\n The specific sector of the 5G base station that the device is connected to.",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": null,
+            "lastUpdatedDate": null,
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "Sector_5G",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "medasr3",
+            "createdDate": "2025-06-19T15:10:02.706Z",
+            "dataType": null,
+            "description": "Field Name: gNB\n VZ AI Description: The gNodeB (next-generation NodeB) that the device is connected to. This is a 5G component.",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "medasr3",
+            "lastUpdatedDate": "2025-06-19T15:10:02.557Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "gNB",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "medasr3",
+            "createdDate": "2025-12-29T18:15:05.880Z",
+            "dataType": null,
+            "description": "sruthi test",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "medasr3",
+            "lastUpdatedDate": "2025-12-29T18:15:05.880Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "Lat 5G Target",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "medasr3",
+            "createdDate": "2023-11-08T20:45:44.843Z",
+            "dataType": null,
+            "description": "Field Name: MfgModel\n VZ AI Description: The make and model of the device.test42tool",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": "medasr3",
+            "lastUpdatedDate": "2026-03-05T17:43:29.316Z",
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "MfgModel",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "v795191",
+            "createdDate": "2023-10-20T10:57:11.998Z",
+            "dataType": null,
+            "description": "Field Name: RecordSource\r\nOriginal Node: Unknown\r\nRecord Type: \r\nType/Format: \r\nDescription: Verizon defined field or not found in schema.\r\n",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": null,
+            "lastUpdatedDate": null,
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "RecordSource",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "v795191",
+            "createdDate": "2023-10-20T10:57:11.998Z",
+            "dataType": null,
+            "description": "Field Name: Event_Category\n  VZ AI Description: Categorizes the type of event occurring during the LTE  and 5G calls",
+            "displayName": null,
+            "enums": "",
+            "isDefault": null,
+            "lastUpdatedBy": null,
+            "lastUpdatedDate": null,
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "Event_Category",
+            "userNotes": null,
+            "version": null
+        },
+        {
+            "columnName": null,
+            "createdBy": "v795191",
+            "createdDate": "2023-10-20T10:57:11.998Z",
+            "dataType": null,
+            "description": null,
+            "displayName": null,
+            "enums": null,
+            "isDefault": null,
+            "lastUpdatedBy": null,
+            "lastUpdatedDate": null,
+            "mvdName": null,
+            "path": null,
+            "schemaColumnDetails": null,
+            "size": null,
+            "sourceFeed": null,
+            "toolTipName": "VoLTE_Category",
+            "userNotes": null,
+            "version": null
+        }
+    ]
+}
