@@ -3000,6 +3000,13 @@ export class QueryFilters extends Component {
     this.setState({ conditions: nextConditions, timeFrame: 'last60min', disableGetData: false })
     this.props.updateView('conditions', nextConditions)
     this.props.updateView('timeFrame', 'last60min')
+    const homeGotoKpi = localStorage.getItem('kpiQueryDrillDown') || ''
+    if (String(homeGotoKpi).toUpperCase().includes('FWA')) {
+      this.state.fwaChecked = true
+      this.setState({ fwaChecked: true })
+      if (this.props.setFwaValue) this.props.setFwaValue(true)
+      this.props.updateView('only_FWA', true)
+    }
     this.props.setQueryFilterConditions(nextConditions)
     this.handleGetData()
     this.props.setGoToFlag(false)
