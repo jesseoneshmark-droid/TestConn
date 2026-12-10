@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Grid, Message } from 'semantic-ui-react'
 import { DatePicker, TimePicker } from 'antd'
-import 'antd/dist/antd.css'
 import moment, { Moment } from 'moment'
 import { filterConfig4G, filterConfig5G } from 'config/StatsFilters'
 import 'css/StatScreen.css'
@@ -364,7 +363,7 @@ function ConfigureKpiStatData({
     }
   }, [geoFenceCKArr])
 
-  const getDefaultValue = (markets, technology) => {
+  const getDefaultValue = (markets: number[], technology: string | null) => {
     return formatMarketsForQuery(markets, technology)
   }
 
@@ -502,7 +501,12 @@ function ConfigureKpiStatData({
         
         if (carrierKeyValue) {
           const isFwaKpi = String(kpiBundling).toUpperCase().includes('FWA')
+          const drillTechnology = carrierKeyValue.split(',')[0].trim().split('.').length >= 5 ? '5G' : '4G'
+          if (network !== drillTechnology) {
+            onToggleChanged(drillTechnology)
+          }
           updateView('setMktEnbSectorCarrier', carrierKeyValue)
+          updateView('setGroupENBsBy', getDefaultEnbGroupBy(drillTechnology))
           setIsFromStatSectorDetails(true)
           updateView('setSelectedGroupTimeBy', 'hour')
 
@@ -768,7 +772,7 @@ function ConfigureKpiStatData({
     const [currentStart, currentEnd] = currentView.view.setTimeInterval || []
     const today = moment().endOf('day')
     let minDate = moment()
-    let maxDuration = null
+    let maxDuration: number | null = null
     if (groupTimeByVal === '1Minute' || groupTimeByVal === '5Minutes' || groupTimeByVal === '15Minutes') {
       if (
         !timeOptions1Min5MinRollup.find((option) => option.value === currentTimeFrame) &&
@@ -802,7 +806,7 @@ function ConfigureKpiStatData({
       const start = moment(currentStart)
       const end = moment(currentEnd)
       const duration = end.diff(start, 'hours')
-      if (duration > maxDuration) {
+      if (maxDuration != null && duration > maxDuration) {
         // For minute groups, set end to now and start to now - maxDuration
         let newEnd = moment()
         let newStart = moment().subtract(maxDuration, 'hours')
