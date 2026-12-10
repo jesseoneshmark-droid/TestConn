@@ -99,8 +99,7 @@ const mergeStatDrilldown = (state: UnifiedFilterState, drill: PendingStatDrilldo
       ...withCommon,
       '4G': {
         ...withCommon['4G'],
-        mktEnbSectorCarrier:
-          withCommon['4G'].mktEnbSectorCarrier === drill.carrier ? '' : withCommon['4G'].mktEnbSectorCarrier
+        mktEnbSectorCarrier: drill.carrier
       },
       '5G': {
         ...withCommon['5G'],
@@ -462,9 +461,7 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
             updateView('fwaData', true)
           }
           if (drilldown.technology === '5G') {
-            if (currentView?.view?.setMktEnbSectorCarrier === drilldown.carrier) {
-              updateView('setMktEnbSectorCarrier', '')
-            }
+            updateView('setMktEnbSectorCarrier', drilldown.carrier)
             updateView('setMktGnbDUSectorCarrier', drilldown.carrier)
             updateView('setGroupGNBsBy', getDefaultEnbGroupBy('5G'))
             updateView('clientSelectedKPIs5G', drilldown.kpis)

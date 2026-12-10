@@ -1,0 +1,961 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSelector, useDispatch } from 'react-redux'
+import { useDidCache, dropByCacheKey } from 'react-router-cache-route'
+import { useLocation } from 'react-router-dom'
+import { Model, TabNode, Layout, Action, Actions } from 'flexlayout-react'
+import { json } from './unifiedLayout'
+import UnifiedFilters from './UnifiedFilters'
+import StatDataGrid from './StatDataGrid'
+import StatChartJS from './StatChartJS'
+import ChartConfigUnified from './ChartConfigUnified'
+import AdditionalColumns from './AdditionalColumns'
+import SaveView from 'components/UserView/SaveView2'
+import LoadView from 'components/UserView/LoadView2'
+import { useUnifiedStatData } from './useUnifiedStatData'
+import { useFetchStatKPINames } from './useFetchStatKPINames'
+import { getCookie } from 'Utils/http_utils'
+import { region_config } from 'config/RegionConfig'
+import { ErrorBoundary } from 'components/ErrorBoundary/ErrorBoundary'
+import { ErrorFallback } from 'components/ErrorBoundary/ErrorFallback'
+import type { IRootState } from 'App'
+import type { Vendor, View } from 'components/UserView/UserViews'
+import { SETSHOWATOLL } from 'store/actions/ActionTypes'
+import { DialogCloseButton, DialogContent, DialogPortal, DialogRoot, DialogTitle, Overlay } from 'components/ui/Dialog'
+import StatAtollDataGrid from './StatAtollDataGrid'
+import { useInterval } from 'Utils/useInterval'
+import 'flexlayout-react/style/light.css'
+import '../../App.css'
+
+export interface StatView {
+  clientSelectedKPIs?: string[]
+  clientSelectedKPIs4G?: string[]
+  clientSelectedKPIs5G?: string[]
+  layout?: any
+  selectedChartKPIs?: string[]
+  selectedChartKPIs4G?: string[]
+  selectedChartKPIs5G?: string[]
+  setGroupENBsBy?: string
+  setGroupGNBsBy?: string
+  setMktEnbSectorCarrier?: string
+  setMktGnbDUSectorCarrier?: string
+  setSelectedDays?: string[]
+  setSelectedGroupTimeBy?: string
+  setSelectedHours?: string[]
+  setTimeInterval?: [string, string]
+  maxRecords?: string
+  setSelectedTimeFrame?: string
+  chartType?: string
+  viewListTable?: any
+  statScreenProfile?: {
+    columnState: any[]
+    filterOptions: any
+    headerHeight: number
+  }
+  setHourTimeInterval: string
+  fwaData: boolean
+  Zoom?: boolean
+  isNewStatisticsBeta?: boolean
+}
+
+interface UnifiedStatDataScreenProps {
+  technology: string
+  setTechnology?: (newTech: '4G' | '5G') => void
+  region: string
+  vendor: Vendor
+  saveView: (newView: View) => void
+  currentView: View<StatView>
+  isViewLoaded: boolean
+  userViews: View[]
+  updateViews: (updatedView: View) => void
+  updateView: <K extends keyof StatView>(componentName: K, settings: StatView[K]) => void
+  screenName: string
+  fwaData: boolean
+  resetUserView: () => void
+  showRefresh: boolean
+  selectedDefaultMarkets: number[]
+}
+
+// Icon factory for FlexLayout tabs
+function iconFactory(node: TabNode) {
+  const icons: Record<string, string> = {
+    unified_filters: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAABmJLR0QA/wD/AP+gvaeTAAAA+0lEQVRIie2TPQrCQBSEP38q0VI7j2AhnsJC8B5aeIKYWguvIVp4BDsLCR5BMDeIpQqxyARiMHFXk86BJby3M9/bDSz89UGVVB0Wza0WBLTSjugmW4vMVpmdibkLXBUYGfiH8l6VNdJMoQvQzPE1gLO8M1M4QA3wFFzk+JbyeMpYaQA8gDvQf7PfA27yDGzhsVY64TF1wipw0N7qWzhAC/AFmiT6U/V8eX7SWLAg0QvUG/8KjxXy+srTdaZKf8llDXCAE9AxDdj8ogaw1/6p6AGu4G19nSIHuIn+nugmxgrfrHUGPFRtpTR8A9Qz4HNbeJ5KhVM2PDkgE/4Ej6NcYHjvNJIAAAAASUVORK5CYII=',
+    '4g_kpi_selection': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAAATklEQVRYhWNgGAWjYKQDRjT+fzLM+MnAwMBBon64vUxkWEhVwIJDHD1kYOA/AXli9cPBgIfAqANGHTDqgFEHjDpg1AGjDhhtEY2CUTAKACE/CCpeabtjAAAAAElFTkSuQmCC',
+    '5g_kpi_selection': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAAATklEQVRYhWNgGAWjYKQDRjT+fzLM+MnAwMBBon64vUxkWEhVwIJDHD1kYOA/AXli9cPBgIfAqANGHTDqgFEHjDpg1AGjDhhtEY2CUTAKACE/CCpeabtjAAAAAElFTkSuQmCC',
+    'userviews': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAABmJLR0QA/wD/AP+gvaeTAAAA2UlEQVRIie2VTQ6CMBBGH8YzVD2HpyBewmN4PsEVnEI4hK5w0wl1aAu2JGx8ySSdMszMl/7Bnx+5AD0wJFoHlLECXUZysWesgASlMvl/l5FsEftIJ6uwmYIiMd9E+WYKBOmoUL4mqHiuwBLezvgEXGPBuedgwlprYIAaaOw4iFYQ8g/WfxC+MqrUAi/P98F236i52UXWu8P1TSRu8MR4O47RMnauESWNXuReFfLZcUHx4LkomX8TbjbWEFYs8yb1znETCa3t/OzM5eanIqz0npvcxTBu06+d8wEAqHKxw3+GLQAAAABJRU5ErkJggg==',
+    'chart_config': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAABmJLR0QA/wD/AP+gvaeTAAAA9klEQVRIie2UsQ3CMBBFHyRFdmAPqOhJ2IGCbZDYCjECFNARxAB0SBGhsJGOECfcCaj8JDfx9/37PisQidiZA2egBPJ/GpdA7depuTlUFJIJih7tFBgpanciE5RAGtAtgZvXXXFpZxbDDFgJ0+c6AAsg8boEWIv9tdhTMwH2vlDluz8DR2FwBC64dDUu7dJiJmdZ+WI7YCw0CS7tgddbuOPma0LOssZdcxbQpr7J4Ou1Gn9SqPBnmo9oK+psPjHOA4W0NB+jGW2CTuOBwrh5uO9sp17z5wqhnuVbFz2EEmi/A+2JTQm0tCX+VrKfz9hENI7GkYiZB1ZrYQLiTmTnAAAAAElFTkSuQmCC',
+  }
+
+  const id = node.getId()
+  if (icons[id]) {
+    return (
+      <span>
+        <img 
+          alt={`${id}Icon`} 
+          style={{ marginBottom: '0px', marginLeft: '0px', marginRight: '5px' }} 
+          src={icons[id]} 
+        />
+      </span>
+    )
+  }
+  return null
+}
+
+const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
+  region,
+  vendor,
+  saveView,
+  currentView,
+  isViewLoaded,
+  userViews,
+  updateView,
+  updateViews,
+  screenName,
+  fwaData,
+  resetUserView,
+  showRefresh,
+  technology,
+  setTechnology,
+  selectedDefaultMarkets
+}) => {
+  const dispatch = useDispatch()
+  const location = useLocation()
+  const incomingNavProcessedRef = useRef(false)
+  const lastIncomingNavSignatureRef = useRef('')
+  const layoutRef = useRef<Layout>(null)
+  const [model, setModel] = useState(() => Model.fromJson(json))
+  const [isMaximized, setIsMaximized] = useState(false)
+  const [maximizedIndex, setMaximizedIndex] = useState(0)
+  
+  // Use refs for modal state to prevent unnecessary re-renders
+  const [showKpiModal, setShowKpiModal] = useState(false)
+  const [selectedKpiTechnology, setSelectedKpiTechnology] = useState<'4G' | '5G'>('4G')
+  const modalStateRef = useRef({ showKpiModal: false, selectedKpiTechnology: '4G' as '4G' | '5G' })
+  const noopSetShowChartWarning = useCallback(() => {
+    // Unified view does not show chart warning banners.
+  }, [])
+  
+  // Track previous vendor to detect changes and reset UI state
+  const prevVendorRef = useRef<Vendor>(vendor)
+  const prevRegionRef = useRef(region)
+  const prevTechnologyRef = useRef(technology)
+  const showAtoll = useSelector((state: IRootState) => state.StatReducer.showAtoll)
+
+  // Update ref when state changes
+  useEffect(() => {
+    modalStateRef.current = { showKpiModal, selectedKpiTechnology }
+  }, [showKpiModal, selectedKpiTechnology])
+
+  // Stable callback function for modal operations
+  const closeKpiModal = useCallback(() => {
+    setShowKpiModal(false)
+  }, [])
+
+  const { showPopup } = useSelector((state: IRootState) => state.UserReducer)
+  const timezone = region_config[region]?.timeZone
+  const username = getCookie('usernameHeader')
+
+  // Initialize unified data hook
+  const {
+    filterState,
+    updateFilterState,
+    validationMessages,
+    statGridData4G,
+    isStatGridDataLoading4G,
+    isStatGridDataError4G,
+    statGridData5G,
+    isStatGridDataLoading5G,
+    isStatGridDataError5G,
+    handleSubmit,
+    handleClear
+  } = useUnifiedStatData({ vendor, region, timezone, username })
+
+  // Fetch KPI names for both technologies
+  const { statKPINames: statKPINames4G, isStatKPINamesLoading: isLoading4GKPIs } = useFetchStatKPINames({ 
+    vendor, 
+    network: '4G', 
+    region, 
+    timezone, 
+    username, 
+    fwa: filterState.common.fwaData 
+  })
+  
+  const { statKPINames: statKPINames5G, isStatKPINamesLoading: isLoading5GKPIs } = useFetchStatKPINames({ 
+    vendor, 
+    network: '5G', 
+    region, 
+    timezone, 
+    username, 
+    fwa: filterState.common.fwaData 
+  })
+
+  // No auto-initialization of chart KPIs - users must select them manually
+
+  useDidCache(() => {
+    if (currentView.refresh !== 'norefresh') {
+      dropByCacheKey('/Statistics')
+    }
+  })
+
+  // Auto-refresh logic using useInterval hook (same pattern as Statistics screen)
+  let delay: number | null = null
+  if (currentView.refresh === 'twomin') {
+    delay = 120000
+  } else if (currentView.refresh === '5min') {
+    delay = 300000
+  }
+
+  useInterval(() => {
+    handleSubmit()
+  }, delay)
+
+  useEffect(() => {
+    if (prevVendorRef.current !== vendor) {
+      setShowKpiModal(false)
+      setSelectedKpiTechnology('4G')
+      modalStateRef.current = { showKpiModal: false, selectedKpiTechnology: '4G' }
+      setIsMaximized(false)
+      setMaximizedIndex(0)
+      setModel(Model.fromJson(json))
+      prevVendorRef.current = vendor
+    }
+  }, [vendor])
+
+  useEffect(() => {
+    const hasRegionOrNetworkChanged = prevRegionRef.current !== region || prevTechnologyRef.current !== technology
+    const isCurrentRegionMni = region.toUpperCase().endsWith('MNI')
+    const wasPrevRegionMni = prevRegionRef.current.toUpperCase().endsWith('MNI')
+
+    if (hasRegionOrNetworkChanged && vendor === 'MNI' && (!isCurrentRegionMni || (!wasPrevRegionMni && isCurrentRegionMni))) {
+      updateFilterState({
+        ...filterState,
+        '4G': { ...filterState['4G'], clientSelectedKPIs: [], selectedChartKPIs: [] },
+        '5G': { ...filterState['5G'], clientSelectedKPIs: [], selectedChartKPIs: [] }
+      })
+      updateView('clientSelectedKPIs4G', [])
+      updateView('clientSelectedKPIs5G', [])
+      updateView('selectedChartKPIs4G', [])
+      updateView('selectedChartKPIs5G', [])
+    }
+
+    prevRegionRef.current = region
+    prevTechnologyRef.current = technology
+  }, [region, technology, vendor, filterState, updateFilterState, updateView])
+
+  // Handle maximized layout state
+  useEffect(() => {
+    if (showPopup && isMaximized && layoutRef.current) {
+      const data =
+        layoutRef.current.currentDocument?.getElementsByClassName?.('flexlayout__tab') ||
+        layoutRef.current.domRoot?.getElementsByClassName?.('flexlayout__tab')
+      if (data) {
+        for (let i = 0; i < data.length; i++) {
+          const el = data[i] as HTMLElement
+          if (el?.style?.zIndex && maximizedIndex !== i) {
+            setMaximizedIndex(i)
+            el.style.zIndex = 'unset'
+          }
+        }
+      }
+    } else if (maximizedIndex > 0 && layoutRef.current) {
+      const tabs =
+        layoutRef.current.currentDocument?.getElementsByClassName?.('flexlayout__tab') ||
+        layoutRef.current.domRoot?.getElementsByClassName?.('flexlayout__tab')
+      const tab = tabs?.[maximizedIndex] as HTMLElement
+      if (tab?.style) {
+        tab.style.zIndex = '1000'
+        setMaximizedIndex(0)
+      }
+    }
+  }, [isMaximized, maximizedIndex, showPopup])
+
+  // Sync the local 'fwa' state whenever the source data changes
+  useEffect(() => {
+    const newValue = currentView?.view?.fwaData || false
+    // Only update if the value has actually changed to prevent unnecessary re-renders
+    if (filterState.common.fwaData !== newValue) {
+      updateFilterState({
+        ...filterState, 
+        common: {
+          ...filterState.common,
+          fwaData: newValue
+        }
+      })
+    }
+  }, [currentView?.view?.fwaData])
+
+  // Track when fwaData changes so we can filter KPIs once new KPI list arrives
+  const prevFwaDataRef = useRef<boolean>(filterState.common.fwaData)
+  const pendingFwaKpiFilterRef = useRef<boolean>(false)
+
+  useEffect(() => {
+    if (prevFwaDataRef.current !== filterState.common.fwaData) {
+      prevFwaDataRef.current = filterState.common.fwaData
+      pendingFwaKpiFilterRef.current = true
+    }
+  }, [filterState.common.fwaData])
+
+  // When KPI names update after a fwaData toggle, filter selected KPIs to match the new list
+  useEffect(() => {
+    if (!pendingFwaKpiFilterRef.current) return
+    // Only proceed once at least one KPI list has loaded
+    if (!statKPINames4G && !statKPINames5G) return
+
+    pendingFwaKpiFilterRef.current = false
+
+    const kpiList4G = Array.isArray(statKPINames4G) ? (statKPINames4G as string[]) : []
+    const kpiList5G = Array.isArray(statKPINames5G) ? (statKPINames5G as string[]) : []
+
+    const filtered4G = kpiList4G.length > 0
+      ? filterState['4G'].clientSelectedKPIs.filter(kpi => kpiList4G.includes(kpi))
+      : []
+    const filtered5G = kpiList5G.length > 0
+      ? filterState['5G'].clientSelectedKPIs.filter(kpi => kpiList5G.includes(kpi))
+      : []
+
+    const filteredChartKPIs4G = filterState['4G'].selectedChartKPIs.filter(kpi => filtered4G.includes(kpi))
+    const filteredChartKPIs5G = filterState['5G'].selectedChartKPIs.filter(kpi => filtered5G.includes(kpi))
+
+    updateFilterState({
+      ...filterState,
+      '4G': { ...filterState['4G'], clientSelectedKPIs: filtered4G, selectedChartKPIs: filteredChartKPIs4G },
+      '5G': { ...filterState['5G'], clientSelectedKPIs: filtered5G, selectedChartKPIs: filteredChartKPIs5G }
+    })
+
+    // Keep view in sync
+    updateView('clientSelectedKPIs4G', filtered4G)
+    updateView('clientSelectedKPIs5G', filtered5G)
+    updateView('selectedChartKPIs4G', filteredChartKPIs4G)
+    updateView('selectedChartKPIs5G', filteredChartKPIs5G)
+  }, [statKPINames4G, statKPINames5G])
+
+  // Callback to open KPI selection modal from UnifiedFilters
+  const handleOpenKpiSelection = useCallback((technology: '4G' | '5G') => {
+    setSelectedKpiTechnology(technology)
+    setShowKpiModal(true)
+  }, [])
+
+  // Layout action handler
+  const onLayoutAction = useCallback((action: Action) => {
+    if (action.type === 'FlexLayout_SelectTab') {
+      if (action.data.tabNode === '4g_kpi_selection') {
+        setSelectedKpiTechnology('4G')
+        setShowKpiModal(true)
+        // Prevent the tab from actually being selected, keep unified_filters selected
+        return { type: 'FlexLayout_SelectTab', data: { tabNode: 'unified_filters' } }
+      }
+      if (action.data.tabNode === '5g_kpi_selection') {
+        setSelectedKpiTechnology('5G')
+        setShowKpiModal(true)
+        // Prevent the tab from actually being selected, keep unified_filters selected
+        return { type: 'FlexLayout_SelectTab', data: { tabNode: 'unified_filters' } }
+      }
+    }
+    return action
+  }, [])
+
+  // Create stable references for chart rendering to prevent unnecessary re-renders
+  const chartDataRef = useRef({
+    statGridData4G,
+    statGridData5G,
+    selectedChartKPIs4G: filterState['4G'].selectedChartKPIs,
+    selectedChartKPIs5G: filterState['5G'].selectedChartKPIs,
+    chartType: currentView.view.chartType ?? 'allKpis',
+    currentView,
+    region
+  })
+
+  // Only update chart data when actual data changes (not on tab switches)
+  const selectedChartKPIs4G = filterState['4G'].selectedChartKPIs
+  const selectedChartKPIs5G = filterState['5G'].selectedChartKPIs
+  const chartType = currentView.view.chartType ?? 'allKpis'
+  const chartViewState = useMemo(
+    () => ({
+      view: {
+        selectedChartKPIs4G,
+        selectedChartKPIs5G,
+        selectedChartKPIs: currentView?.view?.selectedChartKPIs || []
+      }
+    }),
+    [selectedChartKPIs4G, selectedChartKPIs5G, currentView?.view?.selectedChartKPIs]
+  )
+
+  const handleChartConfigApplySelection = useCallback(
+    ({ selected4G, selected5G }: { selected4G: string[]; selected5G: string[] }) => {
+      const selectTab = (tabId: string) => {
+        model.doAction(Actions.selectTab(tabId))
+        if (tabId.startsWith('#')) {
+          model.doAction(Actions.selectTab(tabId.slice(1)))
+        }
+      }
+
+      if (selected4G.length > 0) {
+        selectTab('#4g_chart')
+      }
+      if (selected5G.length > 0) {
+        selectTab('#5g_chart')
+      }
+    },
+    [model]
+  )
+  
+  useEffect(() => {
+    chartDataRef.current = {
+      statGridData4G,
+      statGridData5G,
+      selectedChartKPIs4G,
+      selectedChartKPIs5G,
+      chartType,
+      currentView,
+      region
+    }
+  }, [
+    statGridData4G,
+    statGridData5G,
+    selectedChartKPIs4G,
+    selectedChartKPIs5G,
+    chartType,
+    currentView,
+    region
+  ])
+
+  // Stable chart component factories
+  const Chart4GComponent = useCallback(() => (
+    <ErrorBoundary FallbackComponent={ErrorFallback} onReset={resetUserView}>
+      <StatChartJS
+        key={`4G-chart-${region}-${selectedChartKPIs4G.join(',')}-${statGridData4G ? 'data' : 'nodata'}`}
+        statGridData={statGridData4G}
+        chartType={chartType}
+        currentView={chartViewState}
+        chartKPIs={selectedChartKPIs4G}
+        setShowChartWarning={noopSetShowChartWarning}
+      />
+    </ErrorBoundary>
+  ), [resetUserView, statGridData4G, selectedChartKPIs4G, chartType, chartViewState, noopSetShowChartWarning, region])
+
+  const Chart5GComponent = useCallback(() => (
+    <ErrorBoundary FallbackComponent={ErrorFallback} onReset={resetUserView}>
+      <StatChartJS
+        key={`5G-chart-${region}-${selectedChartKPIs5G.join(',')}-${statGridData5G ? 'data' : 'nodata'}`}
+        statGridData={statGridData5G}
+        chartType={chartType}
+        currentView={chartViewState}
+        chartKPIs={selectedChartKPIs5G}
+        setShowChartWarning={noopSetShowChartWarning}
+      />
+    </ErrorBoundary>
+  ), [resetUserView, statGridData5G, selectedChartKPIs5G, chartType, chartViewState, noopSetShowChartWarning, region])
+  const closeSidePanel = useCallback(() => {
+    const config = model.toJson()
+    if (config.borders?.[0]) {
+      config.borders[0].selected = -1
+      setModel(Model.fromJson(config))
+    }
+  }, [model])
+
+  // Get layout for saving views
+  const getLayout = useCallback(() => {
+    const config = model.toJson()
+    if (config.borders?.[0]) {
+      config.borders[0].selected = -1
+    }
+    return config
+  }, [model])
+
+  // Create refs for values that shouldn't trigger factory re-renders
+  const latestValuesRef = useRef({
+    filterState,
+    currentView,
+    isViewLoaded,
+    validationMessages
+  })
+
+  // Update refs when values change (but don't trigger factory re-render)
+  useEffect(() => {
+    latestValuesRef.current = {
+      filterState,
+      currentView,
+      isViewLoaded,
+      validationMessages
+    }
+  }, [filterState, currentView, isViewLoaded, validationMessages])
+
+  const handleHideModal = () => {
+      dispatch({ type: SETSHOWATOLL, payload: false })
+  }
+  // Component factory for FlexLayout - optimized to prevent chart re-renders
+  const factory = useCallback(
+    (node: TabNode) => {
+      const component = node.getComponent()
+      const maximized = !!node.getModel().getMaximizedTabset()
+      
+      // Schedule state update to avoid setState during render
+      if (maximized !== isMaximized) {
+        requestAnimationFrame(() => {
+          try {
+            setIsMaximized(maximized)
+          } catch (error) {
+            // Ignore error
+          }
+        })
+      }
+
+      switch (component) {
+        case 'unified_filters':
+          return (
+            <ErrorBoundary FallbackComponent={ErrorFallback} onReset={resetUserView}>
+              <UnifiedFilters
+                filterState={latestValuesRef.current.filterState}
+                onFilterChange={updateFilterState}
+                onSubmit={handleSubmit}
+                onClear={handleClear}
+                currentView={latestValuesRef.current.currentView}
+                updateView={updateView}
+                isViewLoaded={latestValuesRef.current.isViewLoaded}
+                onOpenKpiSelection={handleOpenKpiSelection}
+                selectedDefaultMarkets={selectedDefaultMarkets}
+                region={region}
+                technologyFromApp={technology}
+              />
+            </ErrorBoundary>
+          )
+
+        case '4G_Grid':
+          return (
+            <ErrorBoundary FallbackComponent={ErrorFallback} onReset={resetUserView}>
+              <StatDataGrid
+                key={`4G-${region}-${latestValuesRef.current.currentView.viewname || ''}-${String(latestValuesRef.current.isViewLoaded)}`}
+                isStatGridDataError={isStatGridDataError4G}
+                vendor={vendor}
+                network="4G"
+                viewComponentName="statScreenProfile4G"
+                statGridData={statGridData4G || undefined}
+                isStatGridDataLoading={isStatGridDataLoading4G}
+                groupENBsBy={latestValuesRef.current.filterState['4G'].groupENBsBy}
+                refreshFormat={currentView.refresh}
+                updateView={updateView as any}
+                currentView={currentView}
+                setTechnology={setTechnology}
+                onNavigate={(technology: string, carrierKey: string) => {
+                  // Pass navigation event up to parent so it can handle routing
+                  // with proper technology context
+                  if (window.sessionStorage) {
+                    window.sessionStorage.setItem('StatNetworkDetails', technology)
+                  }
+                }}
+              />
+            </ErrorBoundary>
+          )
+
+        case '5G_Grid':
+          return (
+            <ErrorBoundary FallbackComponent={ErrorFallback} onReset={resetUserView}>
+              <StatDataGrid
+                key={`5G-${region}-${latestValuesRef.current.currentView.viewname || ''}-${String(latestValuesRef.current.isViewLoaded)}`}
+                isStatGridDataError={isStatGridDataError5G}
+                vendor={vendor}
+                network="5G"
+                viewComponentName="statScreenProfile5G"
+                statGridData={statGridData5G || undefined}
+                isStatGridDataLoading={isStatGridDataLoading5G}
+                groupENBsBy={latestValuesRef.current.filterState['5G'].groupGNBsBy}
+                refreshFormat={currentView.refresh}
+                updateView={updateView as any}
+                currentView={currentView}
+                setTechnology={setTechnology}
+                onNavigate={(technology: string, carrierKey: string) => {
+                  // Pass navigation event up to parent so it can handle routing
+                  // with proper technology context
+                  if (window.sessionStorage) {
+                    window.sessionStorage.setItem('StatNetworkDetails', technology)
+                  }
+                }}
+              />
+            </ErrorBoundary>
+          )
+
+        case '4G_Charts':
+          return Chart4GComponent()
+
+        case '5G_Charts':
+          return Chart5GComponent()
+
+        case '4g_kpi_selection':
+          return (
+            <ErrorBoundary FallbackComponent={ErrorFallback} onReset={resetUserView}>
+              <div className="p-4 h-full">
+                <div className="border rounded-lg p-4 bg-blue-50 border-blue-200">
+                  <h3 className="text-lg font-semibold text-blue-600 mb-4">4G KPI Selection</h3>
+                  <p className="text-sm text-gray-600 mb-2">
+                    KPIs Selected: {latestValuesRef.current.filterState['4G'].clientSelectedKPIs.length}
+                  </p>
+                  <p className="text-sm text-gray-600 mb-2">
+                    Available KPIs: {isLoading4GKPIs ? 'Loading...' : (statKPINames4G?.length || 0)}
+                  </p>
+                  <p className="text-sm text-gray-500 mb-4">
+                    {isLoading4GKPIs 
+                      ? 'Loading 4G KPIs...' 
+                      : !statKPINames4G || statKPINames4G.length === 0 
+                        ? 'No 4G KPIs available'
+                        : 'Click the button below to open the KPI selection modal.'
+                    }
+                  </p>
+                  
+                  {/* Manual modal trigger button */}
+                  <button
+                    onClick={() => {
+                      setSelectedKpiTechnology('4G')
+                      setShowKpiModal(true)
+                    }}
+                    className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 mr-2"
+                    disabled={isLoading4GKPIs}
+                  >
+                    {isLoading4GKPIs ? 'Loading...' : 'Open 4G KPI Selection'}
+                  </button>
+                </div>
+              </div>
+            </ErrorBoundary>
+          )
+
+        case '5g_kpi_selection':
+          return (
+            <ErrorBoundary FallbackComponent={ErrorFallback} onReset={resetUserView}>
+              <div className="p-4 h-full">
+                <div className="border rounded-lg p-4 bg-green-50 border-green-200">
+                  <h3 className="text-lg font-semibold text-green-600 mb-4">5G KPI Selection</h3>
+                  <p className="text-sm text-gray-600 mb-2">
+                    KPIs Selected: {latestValuesRef.current.filterState['5G'].clientSelectedKPIs.length}
+                  </p>
+                  <p className="text-sm text-gray-600 mb-2">
+                    Available KPIs: {isLoading5GKPIs ? 'Loading...' : (statKPINames5G?.length || 0)}
+                  </p>
+                  <p className="text-sm text-gray-500 mb-4">
+                    {isLoading5GKPIs 
+                      ? 'Loading 5G KPIs...' 
+                      : !statKPINames5G || statKPINames5G.length === 0 
+                        ? 'No 5G KPIs available'
+                        : 'Click the button below to open the KPI selection modal.'
+                    }
+                  </p>
+                  
+                  {/* Manual modal trigger button */}
+                  <button
+                    onClick={() => {
+                      setSelectedKpiTechnology('5G')
+                      setShowKpiModal(true)
+                    }}
+                    className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 mr-2"
+                    disabled={isLoading5GKPIs}
+                  >
+                    {isLoading5GKPIs ? 'Loading...' : 'Open 5G KPI Selection'}
+                  </button>
+
+                </div>
+              </div>
+            </ErrorBoundary>
+          )
+
+        case 'chart_config':
+          return (
+            <ErrorBoundary FallbackComponent={ErrorFallback} onReset={resetUserView}>
+              <ChartConfigUnified
+                key={`chart-config-${region}`}
+                selectedKPIOptions={latestValuesRef.current.filterState['4G'].clientSelectedKPIs}
+                selectedKPIOptions5G={latestValuesRef.current.filterState['5G'].clientSelectedKPIs}
+                onChangeKPI={(kpis) => {
+                  // Update 4G chart KPIs in filter state using latest values
+                  const currentFilterState = latestValuesRef.current.filterState
+                  updateFilterState({
+                    ...currentFilterState,
+                    '4G': { ...currentFilterState['4G'], selectedChartKPIs: kpis }
+                  })
+                  // Immediately update view to ensure synchronization
+                  updateView('selectedChartKPIs4G', kpis)
+                }}
+                onChangeKPI5G={(kpis) => {
+                  // Update 5G chart KPIs in filter state using latest values
+                  const currentFilterState = latestValuesRef.current.filterState
+                  updateFilterState({
+                    ...currentFilterState,
+                    '5G': { ...currentFilterState['5G'], selectedChartKPIs: kpis }
+                  })
+                  // Immediately update view to ensure synchronization
+                  updateView('selectedChartKPIs5G', kpis)
+                }}
+                selectedChartKPIs={latestValuesRef.current.filterState['4G'].selectedChartKPIs}
+                selectedChartKPIs5G={latestValuesRef.current.filterState['5G'].selectedChartKPIs}
+                updateView={updateView}
+                chartType={currentView.view.chartType ?? 'allKpis'}
+                showChartWarning={false}
+                onApplySelection={handleChartConfigApplySelection}
+              />
+            </ErrorBoundary>
+          )
+
+        case 'userviews':
+          return (
+            <ErrorBoundary FallbackComponent={ErrorFallback} onReset={resetUserView}>
+              <div style={{ height: '100%', textAlign: 'center', padding: '5px', overflowY: 'auto' }}>
+                <SaveView
+                  setTechnology={() => {
+                    // No-op for unified view
+                  }}
+                  screen={screenName}
+                  region={region}
+                  technology={technology} // changing this to technology prop to ensure it reflects the correct network if we navigate to other screens
+                  showRefresh={showRefresh}
+                  refreshOptions={[
+                    { label: '2 min', value: 'twomin', disabled: false },
+                    { label: '5 min', value: '5min', disabled: false },
+                    { label: 'no refresh', value: 'norefresh', disabled: false }
+                  ]}
+                  getLayout={getLayout}
+                  updateView={updateView}
+                  saveView={saveView}
+                  updateViews={updateViews}
+                  vendor={vendor}
+                  currentView={latestValuesRef.current.currentView}
+                  closeSidePanel={closeSidePanel}
+                  viewsList={userViews}
+                  originalLayout={json}
+                  fwaData={fwaData}
+                  isStatsScreen={false}
+                />
+                <LoadView
+                  parentProps={{
+                    viewComponentName: 'viewListTable',
+                    updateView: updateView,
+                    userView: latestValuesRef.current.currentView?.view?.viewListTable
+                  }}
+                  currentView={latestValuesRef.current.currentView}
+                  screen={screenName}
+                  region={region}
+                  technology={technology}
+                  loadView={saveView}
+                  vendor={vendor}
+                  userViews={userViews}
+                  updateViews={updateViews}
+                  screenName="home"
+                  closeSidePanel={closeSidePanel}
+                  isStatScreenView={true}
+                  isStatsScreen={false}
+                />
+              </div>
+            </ErrorBoundary>
+          )
+
+        default:
+          return null
+      }
+    },
+    [
+      // Only include dependencies that are essential and don't change on tab switches
+      isMaximized,
+      // Grid dependencies (only affect grids, not charts)
+      statGridData4G,
+      statGridData5G,
+      isStatGridDataLoading4G,
+      isStatGridDataLoading5G,
+      isStatGridDataError4G,
+      isStatGridDataError5G,
+      isLoading4GKPIs,
+      isLoading5GKPIs,
+      // Stable functions
+      updateFilterState,
+      handleSubmit,
+      handleClear,
+      resetUserView,
+      updateView,
+      getLayout,
+      saveView,
+      updateViews,
+      closeSidePanel,
+      handleOpenKpiSelection,
+      // Chart components (stable)
+      Chart4GComponent,
+      Chart5GComponent,
+      // Basic props that rarely change
+      region,
+      vendor,
+      screenName,
+      showRefresh,
+      userViews,
+      fwaData,
+      // Static data
+      statKPINames4G,
+      statKPINames5G,
+      // Current view for chart config
+      currentView,
+      handleChartConfigApplySelection
+    ]
+  )
+
+  // Synchronize view state with filter state when views are loaded
+  // Handle incoming navigation parameters from other screens (Query, Map, etc.)
+  // These parameters should populate the appropriate technology's carrier filter
+  useEffect(() => {
+    const state = (location.state as any) ?? null
+    const rawSectorDetails = state?.STATSECTORDETAILS || state?.StatSectorDetails
+    let sectorCarrier = ''
+    if (typeof rawSectorDetails === 'string') {
+      try {
+        const parsed = JSON.parse(rawSectorDetails)
+        sectorCarrier = typeof parsed?.carrier_key === 'string' ? parsed.carrier_key : rawSectorDetails
+      } catch (error) {
+        sectorCarrier = rawSectorDetails
+      }
+    } else if (rawSectorDetails && typeof rawSectorDetails === 'object') {
+      sectorCarrier = typeof rawSectorDetails.carrier_key === 'string' ? rawSectorDetails.carrier_key : ''
+    }
+    const isFivePartCarrier = sectorCarrier.split('.').length === 5
+    const routeValues = {
+      mktEnbSectorCarrier: state?.mktEnbSectorCarrier || sectorCarrier || '',
+      mktGnbDUSectorCarrier:
+        state?.mktGnbDUSectorCarrier ||
+        state?.mktGnbDuSectorCarrier ||
+        (isFivePartCarrier ? sectorCarrier : '') ||
+        ''
+    }
+
+    const incomingNavSignature = JSON.stringify(routeValues)
+
+    if (incomingNavSignature && incomingNavSignature !== lastIncomingNavSignatureRef.current) {
+      lastIncomingNavSignatureRef.current = incomingNavSignature
+      incomingNavProcessedRef.current = false
+    }
+
+    if (!routeValues.mktEnbSectorCarrier && !routeValues.mktGnbDUSectorCarrier) {
+      lastIncomingNavSignatureRef.current = ''
+      incomingNavProcessedRef.current = false
+      return
+    }
+
+    if (!incomingNavProcessedRef.current) {
+      const newFilterState = { ...filterState }
+      let hasUpdate = false
+
+      if (routeValues.mktEnbSectorCarrier) {
+        newFilterState['4G'] = {
+          ...newFilterState['4G'],
+          mktEnbSectorCarrier: routeValues.mktEnbSectorCarrier
+        }
+        hasUpdate = true
+      }
+
+      if (routeValues.mktGnbDUSectorCarrier) {
+        newFilterState['5G'] = {
+          ...newFilterState['5G'],
+          mktGnbDUSectorCarrier: routeValues.mktGnbDUSectorCarrier
+        }
+        hasUpdate = true
+      }
+
+      if (hasUpdate) {
+        updateFilterState(newFilterState)
+        incomingNavProcessedRef.current = true
+      }
+    }
+  }, [location.state, filterState, updateFilterState])
+
+  useEffect(() => {
+    if (isViewLoaded && currentView.view) {
+      const newFilterState = { ...filterState }
+      let needsUpdate = false
+
+      // Sync 4G chart KPIs from view to filter state
+      if (currentView.view.selectedChartKPIs4G && 
+          JSON.stringify(currentView.view.selectedChartKPIs4G) !== JSON.stringify(filterState['4G'].selectedChartKPIs)) {
+        newFilterState['4G'] = { 
+          ...newFilterState['4G'], 
+          selectedChartKPIs: [...currentView.view.selectedChartKPIs4G] 
+        }
+        needsUpdate = true
+      }
+
+      // Sync 5G chart KPIs from view to filter state
+      if (currentView.view.selectedChartKPIs5G && 
+          JSON.stringify(currentView.view.selectedChartKPIs5G) !== JSON.stringify(filterState['5G'].selectedChartKPIs)) {
+        newFilterState['5G'] = { 
+          ...newFilterState['5G'], 
+          selectedChartKPIs: [...currentView.view.selectedChartKPIs5G] 
+        }
+        needsUpdate = true
+      }
+
+      if (needsUpdate) {
+        updateFilterState(newFilterState)
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isViewLoaded, currentView.view?.selectedChartKPIs4G, currentView.view?.selectedChartKPIs5G])
+
+  return (
+    <>
+      <DialogRoot open={showAtoll} onOpenChange={handleHideModal} modal>
+        <DialogPortal>
+          <Overlay />
+          <DialogContent>
+            <DialogTitle>Site Info</DialogTitle>
+            <div className='row' style={{ height: '200px', width: '100%', margin: 0 }}>
+              <StatAtollDataGrid network={selectedKpiTechnology} />
+            </div>
+            <DialogCloseButton />
+          </DialogContent>
+        </DialogPortal>
+      </DialogRoot>
+      <Layout
+        model={model}
+        factory={factory}
+        font={{ size: '12px' }}
+        popoutURL="/popout.html"
+        iconFactory={iconFactory}
+        onAction={onLayoutAction}
+        ref={layoutRef}
+      />
+
+      {/* KPI Selection Modal */}
+      <AdditionalColumns
+        isOpen={showKpiModal}
+        handleClick={closeKpiModal}
+        title={`${selectedKpiTechnology} KPI Selection`}
+        color={selectedKpiTechnology === '4G' ? 'blue' : 'green'}
+        vendor={vendor}
+        columnsOptions={
+          selectedKpiTechnology === '4G' 
+            ? (Array.isArray(statKPINames4G) ? statKPINames4G : [])
+            : (Array.isArray(statKPINames5G) ? statKPINames5G : [])
+        }
+        selectedColumns={
+          selectedKpiTechnology === '4G'
+            ? (Array.isArray(latestValuesRef.current.filterState['4G'].clientSelectedKPIs) ? latestValuesRef.current.filterState['4G'].clientSelectedKPIs : [])
+            : (Array.isArray(latestValuesRef.current.filterState['5G'].clientSelectedKPIs) ? latestValuesRef.current.filterState['5G'].clientSelectedKPIs : [])
+        }
+        handleColumnsChange={(kpis) => {
+          if (selectedKpiTechnology === '4G') {
+            updateFilterState({
+              ...latestValuesRef.current.filterState,
+              '4G': { ...latestValuesRef.current.filterState['4G'], clientSelectedKPIs: kpis }
+            })
+            // Update view to persist changes
+            updateView('isNewStatisticsBeta', true)
+            updateView('clientSelectedKPIs4G', kpis)
+          } else {
+            updateFilterState({
+              ...latestValuesRef.current.filterState,
+              '5G': { ...latestValuesRef.current.filterState['5G'], clientSelectedKPIs: kpis }
+            })
+            // Update view to persist changes
+            updateView('isNewStatisticsBeta', true)
+            updateView('clientSelectedKPIs5G', kpis )
+          }
+        }}
+        totalCount={
+          selectedKpiTechnology === '4G' 
+            ? (Array.isArray(statKPINames4G) ? statKPINames4G.length : 0)
+            : (Array.isArray(statKPINames5G) ? statKPINames5G.length : 0)
+        }
+      />
+    </>
+  )
+}
+
+export default UnifiedStatDataScreen

@@ -182,6 +182,9 @@ describe('UnifiedFilters route sync', () => {
     await waitFor(() => {
       expect(onFilterChange).toHaveBeenCalledWith(
         expect.objectContaining({
+          '4G': expect.objectContaining({
+            mktEnbSectorCarrier: '154.158.1.2.1'
+          }),
           '5G': expect.objectContaining({
             mktGnbDUSectorCarrier: '154.158.1.2.1',
             clientSelectedKPIs: ['RRC Setup LTE# FWA']
