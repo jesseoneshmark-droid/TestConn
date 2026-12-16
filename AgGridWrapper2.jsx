@@ -57,7 +57,7 @@ import { HeaderHeightDialog } from './HeaderHeightDialog'
 import { getDataRoleRoutes } from './UserDataRoleUtil'
 import { region_config } from 'config/RegionConfig'
 import { Actions } from 'flexlayout-react'
-import PRBChartModal from './PRBChartModal'
+import PRBChartModal, { normalizePRBChartData } from './PRBChartModal'
 import AddNotesModal from './AddNotesModal'
 import KPITrendChart from './KPITrendChart'
 import { ssl } from 'config/Config'
@@ -633,40 +633,14 @@ useEffect(() => {
     if (columnsToAutoSize.length > 0) {
       api.autoSizeColumns(columnsToAutoSize)
     }
-
-    api.expandAll()
-  } else {
-    if (props.skipUngroupOnGroupByCellNameUncheck) return
-    if (!wasGroupByCellNameChecked) return
-
-    api.applyColumnState({
-      defaultState: {
-        rowGroup: false,
-        rowGroupIndex: null,
-        sort: null
-      }
-    })
-
-    if (groupedColumnsToUnhide.length > 0) {
-      api.applyColumnState({
-        state: groupedColumnsToUnhide.map((column) => ({
-          colId: column.colId,
-          hide: false,
-          rowGroup: false,
-          rowGroupIndex: null,
-          sort: null
-        }))
-      })
-    }
-  }
-
-}, [
-  screenFlag,
-  props.gridName,
-  props.groupByCellName,
-  props.skipUngroupOnGroupByCellNameUncheck,
-  params,
-])
+  }, [
+    screenFlag,
+    props.gridName,
+    props.groupByCellName,
+    props.skipUngroupOnGroupByCellNameUncheck,
+    params,
+    parentProps?.currentView?.viewname
+  ])
 
   useEffect(() => {
     screenFlag === gotoConstants.MAP && setMapAlarmFilter()
@@ -2561,9 +2535,13 @@ useEffect(() => {
                 await fetchKpiTrendData(params?.node?.data, params?.column?.colId, API_Config[parentProps.vendor].kpiTrendChartUrlDMC)
               }
               else{
-              await fetchKpiTrendData(params?.node?.data, params?.column?.colId, API_Config[parentProps.vendor].kpiTrendChartUrl)
-              }
+              await fetchKpiTrendData(
+                params?.node?.data,
+                params?.column?.colId,
+                API_Config[parentProps.vendor].kpiTrendChartUrl
+              )
             }
+          }
           })
         }
       }
