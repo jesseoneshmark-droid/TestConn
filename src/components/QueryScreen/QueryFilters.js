@@ -681,13 +681,15 @@ export class QueryFilters extends Component {
       this.scheduleDrilldownQuerySubmit(isKpiQueryDrillDown)
     }
 
-    if (this.props?.viewName === '' || this.props?.viewName === undefined) {
+    if (this.props?.viewName === '' || this.props?.viewName === undefined || this.isChartKpiDrillDown()) {
       this.setChartgotoData()
     }
-    if (!localStorage.getItem('kpiQueryDrillDown')) {
+    if (!this.isChartKpiDrillDown() && !localStorage.getItem('kpiQueryDrillDown')) {
       this.props.updateView('timeFrame', this.props?.currentView?.timeFrame || 'last60min')
     }
-    this.setSpecificInterval()
+    if (!this.isChartKpiDrillDown()) {
+      this.setSpecificInterval()
+    }
     //On first load, make sure default timezone is set
     const sessionStorageTimezone = window.sessionStorage.getItem('timezoneselected')
     if (
@@ -1403,12 +1405,18 @@ export class QueryFilters extends Component {
           }
           this.setState({ conditions: inputCondition })
           this.props.setQueryFilterConditions(inputCondition)
-          localStorage.removeItem('chartGotoMarket'), localStorage.removeItem('chartGotoNetwork')
           this.props.setGoToFlag(true)
-          setTimeout(() => {
-            this.onSubmit()
-            this.props.setGoToFlag(false)
-          }, 2000)
+          if (this.isChartKpiDrillDown()) {
+            this.applyChartDrilldownTime()
+            this.scheduleChartDrilldownQuerySubmit()
+            Object.assign(getCondition, inputCondition)
+          } else {
+            localStorage.removeItem('chartGotoMarket'), localStorage.removeItem('chartGotoNetwork')
+            setTimeout(() => {
+              this.onSubmit()
+              this.props.setGoToFlag(false)
+            }, 2000)
+          }
         }
         this.props.updateView('conditions', getCondition)
         this.props.setQueryFilterConditions(getCondition)
@@ -1762,17 +1770,131 @@ export class QueryFilters extends Component {
         }
       }
       this.props.updateView('conditions', inputCondition)
-      this.setState({ conditions: inputCondition })
+      this.setState({ conditions: inputCondition, disableGetData: false })
       this.props.setQueryFilterConditions(inputCondition)
-      this.props.updateView('timeFrame', 'last60min')
       this.props.setGoToFlag(true)
 
-      setTimeout(() => {
-        // this.handleGetData()
-        this.props.setGoToFlag(false)
-        localStorage.removeItem('chartGotoMarket'), localStorage.removeItem('chartGotoNetwork')
-      }, 2000)
+      if (this.isChartKpiDrillDown()) {
+        this.applyChartDrilldownTime()
+        this.scheduleChartDrilldownQuerySubmit()
+      } else {
+        this.props.updateView('timeFrame', 'last60min')
+        setTimeout(() => {
+          // this.handleGetData()
+          this.props.setGoToFlag(false)
+          localStorage.removeItem('chartGotoMarket'), localStorage.removeItem('chartGotoNetwork')
+        }, 2000)
+      }
     }
+  }
+
+  isChartKpiDrillDown = () =>
+    Boolean(localStorage.getItem('kpiQueryDrillDown') || localStorage.getItem('kpiQueryDrillDownMkt'))
+
+  getChartKpiDrillDownName = () =>
+    String(localStorage.getItem('kpiQueryDrillDown') || localStorage.getItem('kpiQueryDrillDownMkt') || '').trim()
+
+  buildMarketTrendMinuteInterval = () => {
+    const raw = String(localStorage.getItem('chartGotoTimestamp') || '').trim()
+    if (!raw) return null
+
+    const dateTime = moment(raw, ['YYYY-MM-DD HH:mm:ss', 'YYYY-MM-DD HH:mm', 'YYYY-MM-DDTHH:mm:ss'], true)
+    let minute
+    if (dateTime.isValid()) {
+      minute = dateTime.clone()
+    } else {
+      const timeOnly = moment(raw, ['HH:mm', 'H:mm', 'HH:mm:ss'], true)
+      if (!timeOnly.isValid()) return null
+      minute = moment()
+        .hour(timeOnly.hour())
+        .minute(timeOnly.minute())
+        .second(0)
+        .millisecond(0)
+      if (minute.isAfter(moment())) {
+        minute.subtract(1, 'day')
+      }
+    }
+
+    return [minute.clone().startOf('minute'), minute.clone().startOf('minute').add(59, 'seconds')]
+  }
+
+  applyChartDrilldownTime = () => {
+    const minuteInterval =
+      localStorage.getItem('kpiQueryDrillDownMkt') ? this.buildMarketTrendMinuteInterval() : null
+
+    if (minuteInterval) {
+      this.state.timeFrame = 'SpecificInterval'
+      this.state.timeInterval = minuteInterval
+      this.setState({ timeFrame: 'SpecificInterval', timeInterval: minuteInterval })
+      this.props.updateView('timeFrame', 'SpecificInterval')
+      this.props.updateView('timeInterval', minuteInterval)
+      this.props.setQueryConfigurations({
+        threshold: this.props.queryThreshold,
+        timeFrame: 'SpecificInterval',
+        timeZone: this.state.timeZone,
+        timeInterval: minuteInterval,
+        isAdhocFilter: true
+      })
+      return
+    }
+
+    this.state.timeFrame = 'last60min'
+    this.setState({ timeFrame: 'last60min' })
+    this.props.updateView('timeFrame', 'last60min')
+    this.props.setQueryConfigurations({
+      threshold: this.props.queryThreshold,
+      timeFrame: 'last60min',
+      timeZone: this.state.timeZone,
+      timeInterval: [],
+      isAdhocFilter: true
+    })
+  }
+
+  scheduleChartDrilldownQuerySubmit = () => {
+    if (this.chartKpiDrilldownFetchStarted) return
+    if (this.pendingQuerySubmitTimer) {
+      clearTimeout(this.pendingQuerySubmitTimer)
+    }
+    this.props.setGoToFlag(true)
+    this.pendingQuerySubmitTimer = setTimeout(() => {
+      this.pendingQuerySubmitTimer = null
+      this.runChartKpiDrilldownGetData()
+    }, 1500)
+  }
+
+  runChartKpiDrilldownGetData = () => {
+    if (this.chartKpiDrilldownFetchStarted) return
+    this.chartKpiDrilldownFetchStarted = true
+
+    let nextConditions = { ...(this.state.conditions || {}) }
+    try {
+      const raw = localStorage.getItem('chartGotoMarket')
+      if (raw) {
+        nextConditions = { ...nextConditions, ...JSON.parse(raw) }
+      }
+    } catch (e) {
+      // Keep the conditions already applied from the chart navigation.
+    }
+
+    this.state.conditions = nextConditions
+    this.applyChartDrilldownTime()
+    const homeGotoKpi = this.getChartKpiDrillDownName()
+    if (String(homeGotoKpi).toUpperCase().includes('FWA')) {
+      this.state.fwaChecked = true
+      this.setState({ fwaChecked: true })
+      if (this.props.setFwaValue) this.props.setFwaValue(true)
+      this.props.updateView('only_FWA', true)
+    }
+    this.setState({ conditions: nextConditions, disableGetData: false })
+    this.props.updateView('conditions', nextConditions)
+    this.props.setQueryFilterConditions(nextConditions)
+    this.handleGetData()
+    this.props.setGoToFlag(false)
+    if (this.props.setResetGridGoto) {
+      this.props.setResetGridGoto(true)
+    }
+    localStorage.removeItem('chartGotoMarket')
+    localStorage.removeItem('chartGotoNetwork')
   }
   setSpecificInterval = () => {
     if (this.props.queryTimeInterval !== '' || []) {

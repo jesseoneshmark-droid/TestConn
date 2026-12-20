@@ -651,8 +651,19 @@ class ENBCharts extends PureComponent {
       // eslint-disable-next-line react/prop-types
       localStorage.setItem('chartGotoNetwork', this.props.network)
       this.setState({ context: false, showContextMenuOption: false })
-      if (kpi) {
-        localStorage.setItem('kpiQueryDrillDown', kpi)
+      const kpiName = Array.isArray(kpi) ? String(kpi.find(Boolean) || '').trim() : String(kpi || '').trim()
+      if (kpiName) {
+        localStorage.setItem('kpiQueryDrillDown', kpiName)
+        localStorage.removeItem('kpiQueryDrillDownMkt')
+        localStorage.removeItem('chartGotoTimestamp')
+        if (value === 'Statistics') {
+          localStorage.setItem('KpiBundling', kpiName)
+        }
+      } else {
+        localStorage.removeItem('kpiQueryDrillDown')
+        localStorage.removeItem('kpiQueryDrillDownMkt')
+        localStorage.removeItem('chartGotoTimestamp')
+        localStorage.removeItem('KpiBundling')
       }
     } else if (value === 'Map') {
       localStorage.setItem('chartGotoMarket', this.state.selectedContextMarketValue)
@@ -662,10 +673,13 @@ class ENBCharts extends PureComponent {
     }
     dropByCacheKey(`/${value}`)
     setTimeout(() => {
+      const kpiName = Array.isArray(kpi) ? String(kpi.find(Boolean) || '').trim() : String(kpi || '').trim()
       this.props.history?.push({
         pathname: `/${value}`,
         state: {
-          ...(value === 'Statistics' ? { ...carrierState, network: this.props.network } : {}),
+          ...(value === 'Statistics'
+            ? { ...carrierState, network: this.props.network, ...(kpiName ? { kpiBundling: kpiName } : {}) }
+            : {}),
           dontLoadDefaultView: true
         }
       })

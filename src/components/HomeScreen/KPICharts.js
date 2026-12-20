@@ -1164,6 +1164,10 @@ function KPICharts(props) {
           localStorage.setItem('chartGotoMarket', JSON.stringify({ mktEnbSectorCarrier }))
           carrierState = { mktEnbSectorCarrier }
         }
+        localStorage.removeItem('kpiQueryDrillDown')
+        localStorage.removeItem('kpiQueryDrillDownMkt')
+        localStorage.removeItem('chartGotoTimestamp')
+        localStorage.removeItem('KpiBundling')
       } else if (value === 'Map') {
         localStorage.setItem('chartGotoMarket', marketArray.join(','))
         localStorage.setItem('chartGotoNetwork', network)
@@ -1208,7 +1212,17 @@ function KPICharts(props) {
 
       localStorage.setItem('chartGotoNetwork', network)
       localStorage.setItem('dontLoadDefaultView', 'true')
-      localStorage.setItem('kpiQueryDrillDownMkt', kpi.replace(/^LM\s*/, ''))
+      const kpiName = String(kpi || '').replace(/^LM\s*/, '')
+      localStorage.setItem('kpiQueryDrillDownMkt', kpiName)
+      localStorage.removeItem('kpiQueryDrillDown')
+      if (rightClickData?.timestamp) {
+        localStorage.setItem('chartGotoTimestamp', String(rightClickData.timestamp))
+      } else {
+        localStorage.removeItem('chartGotoTimestamp')
+      }
+      if (screen === 'Statistics') {
+        localStorage.setItem('KpiBundling', kpiName)
+      }
 
       setContext(false)
       setShowContextMenuOption(false)
@@ -1218,13 +1232,13 @@ function KPICharts(props) {
         history?.push({
           pathname: `/${screen}`,
           state: {
-            ...(screen === 'Statistics' ? { ...carrierState, network } : {}),
+            ...(screen === 'Statistics' ? { ...carrierState, network, kpiBundling: kpiName } : {}),
             dontLoadDefaultView: true
           }
         })
       }, 1000)
     },
-    [network, history]
+    [network, history, rightClickData]
   )
 
   const renderMessage = useCallback((message) => {

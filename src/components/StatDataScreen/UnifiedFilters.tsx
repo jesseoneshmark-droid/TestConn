@@ -75,12 +75,61 @@ type PendingStatDrilldown = {
   carrier: string
   kpis: string[]
   fwa: boolean
+  groupTimeBy: string
+  timeFrame: string
+  timeInterval: [string, string]
 }
 
 const readDrilldownKpi = (routeState: { kpiBundling?: unknown } | null | undefined): string => {
   const fromRoute = routeState?.kpiBundling
-  if (typeof fromRoute === 'string' && fromRoute.trim()) return fromRoute.trim()
-  return (window.localStorage.getItem('KpiBundling') || '').trim()
+  if (typeof fromRoute === 'string' && fromRoute.trim()) return fromRoute.replace(/^LM\s*/, '').trim()
+  const stored =
+    window.localStorage.getItem('KpiBundling') ||
+    window.localStorage.getItem('kpiQueryDrillDown') ||
+    window.localStorage.getItem('kpiQueryDrillDownMkt') ||
+    ''
+  return stored.replace(/^LM\s*/, '').trim()
+}
+
+const buildMarketTrendMinuteInterval = (): [string, string] | null => {
+  const raw = String(window.localStorage.getItem('chartGotoTimestamp') || '').trim()
+  if (!raw) return null
+
+  const dateTime = moment(raw, ['YYYY-MM-DD HH:mm:ss', 'YYYY-MM-DD HH:mm', 'YYYY-MM-DDTHH:mm:ss'], true)
+  let minute: Moment
+  if (dateTime.isValid()) {
+    minute = dateTime.clone()
+  } else {
+    const timeOnly = moment(raw, ['HH:mm', 'H:mm', 'HH:mm:ss'], true)
+    if (!timeOnly.isValid()) return null
+    minute = moment()
+      .hour(timeOnly.hour())
+      .minute(timeOnly.minute())
+      .second(0)
+      .millisecond(0)
+    if (minute.isAfter(moment())) {
+      minute.subtract(1, 'day')
+    }
+  }
+
+  return [
+    minute.clone().startOf('minute').toString(),
+    minute.clone().startOf('minute').add(59, 'seconds').toString()
+  ]
+}
+
+const getChartStatDrilldownTime = (): Pick<PendingStatDrilldown, 'groupTimeBy' | 'timeFrame' | 'timeInterval'> => {
+  const isMarketTrend = Boolean(window.localStorage.getItem('kpiQueryDrillDownMkt'))
+  if (!isMarketTrend) {
+    return { groupTimeBy: 'hour', timeFrame: '7d', timeInterval: ['', ''] }
+  }
+
+  const minuteInterval = buildMarketTrendMinuteInterval()
+  if (minuteInterval) {
+    return { groupTimeBy: '1Minute', timeFrame: 'SpecificInterval', timeInterval: minuteInterval }
+  }
+
+  return { groupTimeBy: '1Minute', timeFrame: 'last12hour', timeInterval: ['', ''] }
 }
 
 const mergeStatDrilldown = (state: UnifiedFilterState, drill: PendingStatDrilldown): UnifiedFilterState => {
@@ -88,8 +137,9 @@ const mergeStatDrilldown = (state: UnifiedFilterState, drill: PendingStatDrilldo
     ...state,
     common: {
       ...state.common,
-      setSelectedGroupTimeBy: 'hour',
-      setSelectedTimeFrame: '7d',
+      setSelectedGroupTimeBy: drill.groupTimeBy || 'hour',
+      setSelectedTimeFrame: drill.timeFrame || '7d',
+      setTimeInterval: drill.timeInterval?.[0] && drill.timeInterval?.[1] ? drill.timeInterval : state.common.setTimeInterval,
       fwaData: drill.fwa || state.common.fwaData
     }
   }
@@ -373,7 +423,8 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
       routeState?.STATSECTORDETAILS ||
       routeState?.StatSectorDetails ||
       window.localStorage.getItem('STATSECTORDETAILS') ||
-      window.localStorage.getItem('StatSectorDetails')
+      window.localStorage.getItem('StatSectorDetails') ||
+      window.localStorage.getItem('chartGotoMarket')
 
     const resolveCarrierValue = (rawValue: unknown): string => {
       if (!rawValue) return ''
@@ -447,12 +498,23 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
       let didApplyPendingValue = false
 
       const drilldownTechnology: '4G' | '5G' = routeTechnology === '5G' ? '5G' : '4G'
+      const drilldownTime = pendingDrilldownRef.current
+        ? {
+            groupTimeBy: pendingDrilldownRef.current.groupTimeBy,
+            timeFrame: pendingDrilldownRef.current.timeFrame,
+            timeInterval: pendingDrilldownRef.current.timeInterval
+          }
+        : getChartStatDrilldownTime()
       const drilldownAlreadyApplied = kpiBundling
         ? drilldownTechnology === '5G'
           ? nextFilterState['5G'].mktGnbDUSectorCarrier === pendingCarrierValue &&
-            nextFilterState['5G'].clientSelectedKPIs.includes(kpiBundling)
+            nextFilterState['5G'].clientSelectedKPIs.includes(kpiBundling) &&
+            nextFilterState.common.setSelectedGroupTimeBy === drilldownTime.groupTimeBy &&
+            nextFilterState.common.setSelectedTimeFrame === drilldownTime.timeFrame
           : nextFilterState['4G'].mktEnbSectorCarrier === pendingCarrierValue &&
-            nextFilterState['4G'].clientSelectedKPIs.includes(kpiBundling)
+            nextFilterState['4G'].clientSelectedKPIs.includes(kpiBundling) &&
+            nextFilterState.common.setSelectedGroupTimeBy === drilldownTime.groupTimeBy &&
+            nextFilterState.common.setSelectedTimeFrame === drilldownTime.timeFrame
         : false
 
       if (kpiBundling && !drilldownAlreadyApplied) {
@@ -460,7 +522,8 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
           technology: drilldownTechnology,
           carrier: pendingCarrierValue,
           kpis: [kpiBundling],
-          fwa: kpiBundling.toUpperCase().includes('FWA')
+          fwa: kpiBundling.toUpperCase().includes('FWA'),
+          ...drilldownTime
         }
         pendingDrilldownRef.current = drilldown
         pendingAutoSubmitRef.current = true
@@ -469,8 +532,11 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
 
         if (updateView) {
           updateView('isNewStatisticsBeta', true)
-          updateView('setSelectedGroupTimeBy', 'hour')
-          updateView('setSelectedTimeFrame', '7d')
+          updateView('setSelectedGroupTimeBy', drilldown.groupTimeBy)
+          updateView('setSelectedTimeFrame', drilldown.timeFrame)
+          if (drilldown.timeInterval[0] && drilldown.timeInterval[1]) {
+            updateView('setTimeInterval', drilldown.timeInterval)
+          }
           if (drilldown.fwa) {
             updateView('fwaData', true)
           }
@@ -520,6 +586,11 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
       window.localStorage.removeItem('STATSECTORDETAILS')
       window.localStorage.removeItem('StatSectorDetails')
       window.localStorage.removeItem('KpiBundling')
+      window.localStorage.removeItem('kpiQueryDrillDown')
+      window.localStorage.removeItem('kpiQueryDrillDownMkt')
+      window.localStorage.removeItem('chartGotoTimestamp')
+      window.localStorage.removeItem('chartGotoMarket')
+      window.localStorage.removeItem('chartGotoNetwork')
       return
     }
 
@@ -595,6 +666,14 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
       drilldown.technology === '5G' ? filterState['5G'].mktGnbDUSectorCarrier : filterState['4G'].mktEnbSectorCarrier
     const kpis = drilldown.technology === '5G' ? filterState['5G'].clientSelectedKPIs : filterState['4G'].clientSelectedKPIs
     if (carrier !== drilldown.carrier || !kpis.includes(drilldown.kpis[0])) return
+    if (filterState.common.setSelectedGroupTimeBy !== drilldown.groupTimeBy) return
+    if (filterState.common.setSelectedTimeFrame !== drilldown.timeFrame) return
+    if (
+      drilldown.timeFrame === 'SpecificInterval' &&
+      (!filterState.common.setTimeInterval?.[0] || !filterState.common.setTimeInterval?.[1])
+    ) {
+      return
+    }
     pendingAutoSubmitRef.current = false
     onSubmit()
     window.setTimeout(() => {
