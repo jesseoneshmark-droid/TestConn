@@ -7,7 +7,6 @@ import { json } from './unifiedLayout'
 import UnifiedFilters from './UnifiedFilters'
 import StatDataGrid from './StatDataGrid'
 import StatChartJS from './StatChartJS'
-import ChartConfigUnified from './ChartConfigUnified'
 import AdditionalColumns from './AdditionalColumns'
 import SaveView from 'components/UserView/SaveView2'
 import LoadView from 'components/UserView/LoadView2'
@@ -58,7 +57,7 @@ export interface StatView {
 }
 
 interface UnifiedStatDataScreenProps {
-  technology: string
+  technology: '4G' | '5G'
   setTechnology?: (newTech: '4G' | '5G') => void
   region: string
   vendor: Vendor
@@ -75,6 +74,9 @@ interface UnifiedStatDataScreenProps {
   selectedDefaultMarkets: number[]
 }
 
+const getKpiNames = (value: string[] | { kpis?: string[]; kpisFwa?: string[] } | undefined) =>
+  Array.isArray(value) ? value : value?.kpisFwa ?? value?.kpis ?? []
+
 // Icon factory for FlexLayout tabs
 function iconFactory(node: TabNode) {
   const icons: Record<string, string> = {
@@ -82,7 +84,6 @@ function iconFactory(node: TabNode) {
     '4g_kpi_selection': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAAATklEQVRYhWNgGAWjYKQDRjT+fzLM+MnAwMBBon64vUxkWEhVwIJDHD1kYOA/AXli9cPBgIfAqANGHTDqgFEHjDpg1AGjDhhtEY2CUTAKACE/CCpeabtjAAAAAElFTkSuQmCC',
     '5g_kpi_selection': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAAATklEQVRYhWNgGAWjYKQDRjT+fzLM+MnAwMBBon64vUxkWEhVwIJDHD1kYOA/AXli9cPBgIfAqANGHTDqgFEHjDpg1AGjDhhtEY2CUTAKACE/CCpeabtjAAAAAElFTkSuQmCC',
     'userviews': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAABmJLR0QA/wD/AP+gvaeTAAAA2UlEQVRIie2VTQ6CMBBGH8YzVD2HpyBewmN4PsEVnEI4hK5w0wl1aAu2JGx8ySSdMszMl/7Bnx+5AD0wJFoHlLECXUZysWesgASlMvl/l5FsEftIJ6uwmYIiMd9E+WYKBOmoUL4mqHiuwBLezvgEXGPBuedgwlprYIAaaOw4iFYQ8g/WfxC+MqrUAi/P98F236i52UXWu8P1TSRu8MR4O47RMnauESWNXuReFfLZcUHx4LkomX8TbjbWEFYs8yb1znETCa3t/OzM5eanIqz0npvcxTBu06+d8wEAqHKxw3+GLQAAAABJRU5ErkJggg==',
-    'chart_config': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAABmJLR0QA/wD/AP+gvaeTAAAA9klEQVRIie2UsQ3CMBBFHyRFdmAPqOhJ2IGCbZDYCjECFNARxAB0SBGhsJGOECfcCaj8JDfx9/37PisQidiZA2egBPJ/GpdA7depuTlUFJIJih7tFBgpanciE5RAGtAtgZvXXXFpZxbDDFgJ0+c6AAsg8boEWIv9tdhTMwH2vlDluz8DR2FwBC64dDUu7dJiJmdZ+WI7YCw0CS7tgddbuOPma0LOssZdcxbQpr7J4Ou1Gn9SqPBnmo9oK+psPjHOA4W0NB+jGW2CTuOBwrh5uO9sp17z5wqhnuVbFz2EEmi/A+2JTQm0tCX+VrKfz9hENI7GkYiZB1ZrYQLiTmTnAAAAAElFTkSuQmCC',
   }
 
   const id = node.getId()
@@ -100,6 +101,36 @@ function iconFactory(node: TabNode) {
   return null
 }
 
+<<<<<<< HEAD
+// Legacy Statistics layouts reference old tab components, so only new-screen views restore their layout
+const createModel = (view?: StatView) => {
+  const layout = view?.layout
+  if (view?.isNewStatisticsBeta && layout?.layout) {
+    try {
+      const model = Model.fromJson({
+        ...layout,
+        borders: layout.borders?.map((border: any) => {
+          if (!Array.isArray(border?.children)) return border
+          const selectedId = border.children[border.selected]?.id
+          const children = border.children.filter((tab: any) => tab?.id !== 'chart_config')
+          return { ...border, children, selected: children.findIndex((tab: any) => tab?.id === selectedId) }
+        })
+      })
+      // Saved layouts may have the Filters border collapsed; selectTab toggles, so only select when hidden
+      const filtersBorder = model.getNodeById('unified_filters')?.getParent() as any
+      if (filtersBorder?.getSelectedNode?.()?.getId() !== 'unified_filters') {
+        model.doAction(Actions.selectTab('unified_filters'))
+      }
+      return model
+    } catch (e) {
+      console.error('Invalid saved layout, falling back to default:', e)
+    }
+  }
+  return Model.fromJson(json)
+}
+
+=======
+>>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
 const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
   region,
   vendor,
@@ -121,8 +152,13 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
   const location = useLocation()
   const incomingNavProcessedRef = useRef(false)
   const lastIncomingNavSignatureRef = useRef('')
+<<<<<<< HEAD
+  const layoutRef = useRef<any>(null)
+  const [model, setModel] = useState(() => createModel(currentView?.view))
+=======
   const layoutRef = useRef<Layout>(null)
   const [model, setModel] = useState(() => Model.fromJson(json))
+>>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
   const [isMaximized, setIsMaximized] = useState(false)
   const [maximizedIndex, setMaximizedIndex] = useState(0)
   
@@ -187,6 +223,9 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
     username, 
     fwa: filterState.common.fwaData 
   })
+
+  const statKPINames4GList = useMemo(() => getKpiNames(statKPINames4G), [statKPINames4G])
+  const statKPINames5GList = useMemo(() => getKpiNames(statKPINames5G), [statKPINames5G])
 
   // No auto-initialization of chart KPIs - users must select them manually
 
@@ -302,8 +341,8 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
 
     pendingFwaKpiFilterRef.current = false
 
-    const kpiList4G = Array.isArray(statKPINames4G) ? (statKPINames4G as string[]) : []
-    const kpiList5G = Array.isArray(statKPINames5G) ? (statKPINames5G as string[]) : []
+    const kpiList4G = statKPINames4GList
+    const kpiList5G = statKPINames5GList
 
     const filtered4G = kpiList4G.length > 0
       ? filterState['4G'].clientSelectedKPIs.filter(kpi => kpiList4G.includes(kpi))
@@ -379,24 +418,12 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
     [selectedChartKPIs4G, selectedChartKPIs5G, currentView?.view?.selectedChartKPIs]
   )
 
-  const handleChartConfigApplySelection = useCallback(
-    ({ selected4G, selected5G }: { selected4G: string[]; selected5G: string[] }) => {
-      const selectTab = (tabId: string) => {
-        model.doAction(Actions.selectTab(tabId))
-        if (tabId.startsWith('#')) {
-          model.doAction(Actions.selectTab(tabId.slice(1)))
-        }
-      }
+  const handleGetData = useCallback(async () => {
+    await handleSubmit()
 
-      if (selected4G.length > 0) {
-        selectTab('#4g_chart')
-      }
-      if (selected5G.length > 0) {
-        selectTab('#5g_chart')
-      }
-    },
-    [model]
-  )
+    model.doAction(Actions.selectTab('#4g_grid'))
+    model.doAction(Actions.selectTab('#5g_grid'))
+  }, [handleSubmit, model])
   
   useEffect(() => {
     chartDataRef.current = {
@@ -428,6 +455,7 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
         currentView={chartViewState}
         chartKPIs={selectedChartKPIs4G}
         setShowChartWarning={noopSetShowChartWarning}
+        highlightedRowIndex={null}
       />
     </ErrorBoundary>
   ), [resetUserView, statGridData4G, selectedChartKPIs4G, chartType, chartViewState, noopSetShowChartWarning, region])
@@ -441,6 +469,7 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
         currentView={chartViewState}
         chartKPIs={selectedChartKPIs5G}
         setShowChartWarning={noopSetShowChartWarning}
+        highlightedRowIndex={null}
       />
     </ErrorBoundary>
   ), [resetUserView, statGridData5G, selectedChartKPIs5G, chartType, chartViewState, noopSetShowChartWarning, region])
@@ -506,7 +535,7 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
               <UnifiedFilters
                 filterState={latestValuesRef.current.filterState}
                 onFilterChange={updateFilterState}
-                onSubmit={handleSubmit}
+                onSubmit={handleGetData}
                 onClear={handleClear}
                 currentView={latestValuesRef.current.currentView}
                 updateView={updateView}
@@ -514,7 +543,6 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
                 onOpenKpiSelection={handleOpenKpiSelection}
                 selectedDefaultMarkets={selectedDefaultMarkets}
                 region={region}
-                technologyFromApp={technology}
               />
             </ErrorBoundary>
           )
@@ -589,12 +617,12 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
                     KPIs Selected: {latestValuesRef.current.filterState['4G'].clientSelectedKPIs.length}
                   </p>
                   <p className="text-sm text-gray-600 mb-2">
-                    Available KPIs: {isLoading4GKPIs ? 'Loading...' : (statKPINames4G?.length || 0)}
+                    Available KPIs: {isLoading4GKPIs ? 'Loading...' : statKPINames4GList.length}
                   </p>
                   <p className="text-sm text-gray-500 mb-4">
                     {isLoading4GKPIs 
                       ? 'Loading 4G KPIs...' 
-                      : !statKPINames4G || statKPINames4G.length === 0 
+                      : statKPINames4GList.length === 0
                         ? 'No 4G KPIs available'
                         : 'Click the button below to open the KPI selection modal.'
                     }
@@ -626,12 +654,12 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
                     KPIs Selected: {latestValuesRef.current.filterState['5G'].clientSelectedKPIs.length}
                   </p>
                   <p className="text-sm text-gray-600 mb-2">
-                    Available KPIs: {isLoading5GKPIs ? 'Loading...' : (statKPINames5G?.length || 0)}
+                    Available KPIs: {isLoading5GKPIs ? 'Loading...' : statKPINames5GList.length}
                   </p>
                   <p className="text-sm text-gray-500 mb-4">
                     {isLoading5GKPIs 
                       ? 'Loading 5G KPIs...' 
-                      : !statKPINames5G || statKPINames5G.length === 0 
+                      : statKPINames5GList.length === 0
                         ? 'No 5G KPIs available'
                         : 'Click the button below to open the KPI selection modal.'
                     }
@@ -654,6 +682,8 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
             </ErrorBoundary>
           )
 
+<<<<<<< HEAD
+=======
         case 'chart_config':
           return (
             <ErrorBoundary FallbackComponent={ErrorFallback} onReset={resetUserView}>
@@ -691,6 +721,7 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
             </ErrorBoundary>
           )
 
+>>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
         case 'userviews':
           return (
             <ErrorBoundary FallbackComponent={ErrorFallback} onReset={resetUserView}>
@@ -761,7 +792,7 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
       isLoading5GKPIs,
       // Stable functions
       updateFilterState,
-      handleSubmit,
+      handleGetData,
       handleClear,
       resetUserView,
       updateView,
@@ -783,9 +814,7 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
       // Static data
       statKPINames4G,
       statKPINames5G,
-      // Current view for chart config
       currentView,
-      handleChartConfigApplySelection
     ]
   )
 
@@ -808,7 +837,7 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
     }
     const isFivePartCarrier = sectorCarrier.split('.').length === 5
     const routeValues = {
-      mktEnbSectorCarrier: state?.mktEnbSectorCarrier || sectorCarrier || '',
+      mktEnbSectorCarrier: isFivePartCarrier ? '' :(state?.mktEnbSectorCarrier || sectorCarrier || ''),
       mktGnbDUSectorCarrier:
         state?.mktGnbDUSectorCarrier ||
         state?.mktGnbDuSectorCarrier ||
@@ -921,8 +950,8 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
         vendor={vendor}
         columnsOptions={
           selectedKpiTechnology === '4G' 
-            ? (Array.isArray(statKPINames4G) ? statKPINames4G : [])
-            : (Array.isArray(statKPINames5G) ? statKPINames5G : [])
+            ? statKPINames4GList
+            : statKPINames5GList
         }
         selectedColumns={
           selectedKpiTechnology === '4G'
@@ -931,27 +960,43 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
         }
         handleColumnsChange={(kpis) => {
           if (selectedKpiTechnology === '4G') {
+<<<<<<< HEAD
+            updateFilterState((prev) => ({
+              ...prev,
+              '4G': { ...prev['4G'], clientSelectedKPIs: kpis, selectedChartKPIs: kpis }
+            }))
+=======
             updateFilterState({
               ...latestValuesRef.current.filterState,
               '4G': { ...latestValuesRef.current.filterState['4G'], clientSelectedKPIs: kpis }
             })
+>>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
             // Update view to persist changes
             updateView('isNewStatisticsBeta', true)
             updateView('clientSelectedKPIs4G', kpis)
+            updateView('selectedChartKPIs4G', kpis)
           } else {
+<<<<<<< HEAD
+            updateFilterState((prev) => ({
+              ...prev,
+              '5G': { ...prev['5G'], clientSelectedKPIs: kpis, selectedChartKPIs: kpis }
+            }))
+=======
             updateFilterState({
               ...latestValuesRef.current.filterState,
               '5G': { ...latestValuesRef.current.filterState['5G'], clientSelectedKPIs: kpis }
             })
+>>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
             // Update view to persist changes
             updateView('isNewStatisticsBeta', true)
             updateView('clientSelectedKPIs5G', kpis )
+            updateView('selectedChartKPIs5G', kpis)
           }
         }}
         totalCount={
           selectedKpiTechnology === '4G' 
-            ? (Array.isArray(statKPINames4G) ? statKPINames4G.length : 0)
-            : (Array.isArray(statKPINames5G) ? statKPINames5G.length : 0)
+            ? statKPINames4GList.length
+            : statKPINames5GList.length
         }
       />
     </>
