@@ -13,8 +13,9 @@ import { Actions, Model, Layout, DockLocation, TabNode } from 'flexlayout-react'
 import 'flexlayout-react/style/light.css'
 import QueryFilters from './QueryFilters'
 import { PlusIconNew } from 'components/ui/icons/PlusIconNew'
+import { ChevronDownIcon } from 'components/ui/icons/ChevronDownIcon'
 import { setDisplayTime } from '../../store/actions/LoadTimeActions'
-import { fetchEcdsQueryTableData, fetchQueryTableData, triggerFWAQueryTest } from '../../api/actions.js'
+import { fetchEcdsQueryTableData, fetchQueryTableData, triggerFWAQueryTest, isDmcRegionForRouting } from '../../api/actions.js'
 import {
   setPlotFlag,
   setMapKPIDetails,
@@ -55,8 +56,7 @@ import { getStartAndEndTime } from 'Utils/CommonUtils'
 import { distanceBinHostName, ecdsmapHostName, mapHostName, pcmddistanceBinHostName, ssl } from 'config/Config'
 import MapContainer from '../MapScreen/MapContainer'
 import EventMap from '../MapScreen/EventMap'
-import ChartUtil from '../../components/ChartUtil'
-import { GEOLOCATION_REGION, gotoConstants, Zoom_Chart_Label } from '../../Constants'
+import { GEOLOCATION_REGION, gotoConstants } from '../../Constants'
 import GeoFence from 'components/GeoFence/GeoFence'
 import { Checkbox } from 'components/ui/Checkbox'
 import { TransparencySlider } from 'components/ui/TransparencySlider'
@@ -65,7 +65,6 @@ import { Switch } from 'components/ui/Switch'
 import { CheckboxMultiSelect } from 'components/ui/CheckboxMultiSelect'
 import { Select } from 'components/ui/Select'
 import { Button } from 'components/ui/Button'
-import { RadioGroup, RadioOption } from 'components/ui/Radio'
 import { QueryAdditionalColumnsModal } from './QueryAdditionalColumnsModal'
 import NEGrid from './NEGrid'
 import KPIColorPickerValues from './KPIColorPickerValues'
@@ -85,23 +84,34 @@ import { getIsGsamDataAllowed } from '../../Utils/UserDataRoleUtil'
 import moment from 'moment'
 import ThroughputChart from './ThroughputChart'
 import { toast } from 'react-toastify'
-import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '../ui/Accordion'
-import './Accordion.css'
 import GeoLocationKPIColorPickerValues from './GeoLocationKPIColorPickerValues'
 import { REFRESH_OPTIONS_5MIN } from '../../constantsRefreshOptions.js'
 import { getHashColor } from '../../Utils/ThematicColorUtils'
 import { dedupeLayoutNodeIds } from '../../Utils/CompareLayouts.js'
+<<<<<<< HEAD
+import { getVoiceKpis } from '../../Utils/VoiceKpiUtils'
+import {
+  MAP_TABSET_ID,
+  migrateChartMapLayout,
+  migrateChartMapModel,
+  filterRemovedTabsHistory
+} from './chartMapLayoutMigration'
+import * as Popover from '../ui/Popover'
+import { DropdownButton } from '../ui/DropdownButton'
+=======
+>>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
 import { DatePicker } from 'antd'
 import { Input } from 'components/ui/Input'
 import { Label } from 'components/ui/Label'
 import { QuestionTooltip } from 'components/ui/Tooltip'
+import { CheckIcon } from 'components/ui/icons/CheckIcon'
+import { XIcon } from 'components/ui/icons/XIcon'
 import JourneyKpiChart from './JourneyKpiChart'
 const { RangePicker } = DatePicker
 const CancelToken = axios.CancelToken
 
 const source = CancelToken.source()
 
-let throughputChartRef
 let regionChanged = false
 const role = getCookie('role')?.toLocaleLowerCase() || 'eng'
 const layout = json
@@ -225,11 +235,14 @@ const defaultDMCCharts = [
 class QueryScreenLayout extends Component {
   constructor(props) {
     super(props)
+    this.didAutoApplyMapFiltersFromView = false
+    this.shouldAutoApplyMapFiltersAfterGetData = false
+    this.waitingForRawDataAfterGetData = false
     this.isDualListUpdateRef = React.createRef()
     this.isDualListUpdateRef.current = false
-    this.deletedTabsHistory = this.props.currentView?.view?.deletedTabsHistory || []
+    this.deletedTabsHistory = filterRemovedTabsHistory(this.props.currentView?.view?.deletedTabsHistory)
     this.state = {
-      model: Model.fromJson(this.props?.currentView?.view?.layout || layout),
+      model: Model.fromJson(migrateChartMapLayout(this.props?.currentView?.view?.layout || layout)),
       originalModel: null, // Store original unfiltered model for DMC switching
       prevIsDmcRegion: false, // Track previous DMC status to detect changes
       additionalColumnsOptions: [],
@@ -348,7 +361,7 @@ class QueryScreenLayout extends Component {
       estimatedLocationSpiderLines: [],
       geoLocationBox: false,
       geoLocationKpiListObject: this.props.currentView.view?.geoLocationKpiListObject || [],
-      showGeoLocationLayer: false,
+      showGeoLocationLayer: this.props.currentView?.view?.showGeoLocationLayer ?? false,
       showSpiderLines: false,
       showArc: false,
       showSector: false,
@@ -371,20 +384,63 @@ class QueryScreenLayout extends Component {
       journey5GMarkets: [],
       journeyResetToken: 0,
       fwa_violator: false,
-      showFwaViolationLayer: false,
+      showFwaViolationLayer: this.props.currentView?.view?.showFwaViolationLayer ?? false,
       fwaViolationData: [],
-      highlightedGeoLocation: null
+      highlightedGeoLocation: null,
+      showMarketsDropdown: false,
+      showGeoLocationColoringDropdown: false,
+      showKpiDetailsColoringDropdown: false
     }
     this._journeyPlayInterval = null
     this.state.model.setOnAllowDrop(this.allowDrop)
     this.layoutRef = React.createRef()
     this.queryGrid = React.createRef()
     this.ladderRef = React.createRef()
+    this.marketsDropdownRef = React.createRef()
+    this.geoColorDropdownRef = React.createRef()
+    this.kpiColorDropdownRef = React.createRef()
     this.lastSessionRegion = window.sessionStorage.getItem('region') || ''
     this.handleMapKPI(this.state.mapKPIDetails)
     // Initialize CancelToken source for API request cancellation
     this.cancelSource = CancelToken.source()
   }
+
+  hasSavedMapCenterInView = (view = this.props.currentView?.view || {}) => {
+    const lat = Number(view?.center?.lat)
+    const lng = Number(view?.center?.lng)
+    return Number.isFinite(lat) && Number.isFinite(lng)
+  }
+
+  isViewActive = () => {
+    return Boolean(this.props.currentView?.viewname)
+  }
+
+  shouldAutoApplyMapFiltersFromView = (view = this.props.currentView?.view || {}) => {
+    if (!this.isViewActive()) return false
+    if (!this.hasSavedMapCenterInView(view)) return false
+
+    const viewNetwork = `${view?.network || ''}`.toLowerCase()
+    const is5G = viewNetwork ? viewNetwork === '5g' : view?.toggleSwitch === true
+    const is4G = viewNetwork ? viewNetwork === '4g' : view?.toggleSwitch !== true
+    const has4GMarkets = Array.isArray(view?.selectedMarkets) && view.selectedMarkets.length > 0
+    const has5GMarkets = Array.isArray(view?.selectedMarkets5G) && view.selectedMarkets5G.length > 0
+
+    return (is4G && has4GMarkets) || (is5G && has5GMarkets)
+  }
+
+  tryAutoApplyMapFiltersFromView = (view = this.props.currentView?.view || {}) => {
+    if (this.didAutoApplyMapFiltersFromView) return
+    if (!this.shouldAutoApplyMapFiltersFromView(view)) return
+
+    this.didAutoApplyMapFiltersFromView = true
+    this.shouldAutoApplyMapFiltersAfterGetData = true
+    this.waitingForRawDataAfterGetData = false
+  }
+
+  tryAutoApplyMapFiltersFromUrlView = (view = this.props.currentView?.view || {}) => {
+    this.tryAutoApplyMapFiltersFromView(view)
+  }
+
   refreshOptions = [
     {
       label: '5 min',
@@ -397,6 +453,38 @@ class QueryScreenLayout extends Component {
       disabled: false
     }
   ]
+  
+  handleGlobalDropdownClickAway = (event) => {
+    const target = event?.target
+    if (!target || typeof target.closest !== 'function') {
+      return
+    }
+
+    const insideTriggerContainer =
+      this.marketsDropdownRef.current?.contains(target) ||
+      this.geoColorDropdownRef.current?.contains(target) ||
+      this.kpiColorDropdownRef.current?.contains(target)
+
+    const insidePopoverContent =
+      Boolean(target.closest('.query-map-markets-dropdown-content')) ||
+      Boolean(target.closest('.query-map-filters-inline-dropdown-content-portal'))
+
+    if (insideTriggerContainer || insidePopoverContent) {
+      return
+    }
+
+    if (
+      this.state.showMarketsDropdown ||
+      this.state.showGeoLocationColoringDropdown ||
+      this.state.showKpiDetailsColoringDropdown
+    ) {
+      this.setState({
+        showMarketsDropdown: false,
+        showGeoLocationColoringDropdown: false,
+        showKpiDetailsColoringDropdown: false
+      })
+    }
+  }
 
   handleGeoLocationUpdate = (geoData) => {
     this.setState({ geoLocationData: geoData })
@@ -418,13 +506,94 @@ class QueryScreenLayout extends Component {
       this.props.updateView('conditions', updatedConditions)
     }
   }
+  parseGeoLocationHexIds = (geoLocationValue) => {
+    if (Array.isArray(geoLocationValue)) {
+      return geoLocationValue
+        .map((value) => (value !== null && value !== undefined ? `${value}`.trim() : ''))
+        .filter((value) => value !== '')
+    }
 
-  clearHexIds = () => {
-    this.setState({ geoLocationData: {}, geoLocationValue: '' })
+    if (typeof geoLocationValue === 'string') {
+      return geoLocationValue
+        .split(',')
+        .map((value) => value.trim())
+        .filter((value) => value !== '')
+    }
+
+    return []
+  }
+
+  hydrateGeoLocationFromView = (view = this.props.currentView?.view || {}) => {
+    const conditions = view?.conditions || {}
+    const queryViewConditions = view?.queryViewFilterConditions || {}
+    const mergedConditions = { ...queryViewConditions, ...conditions }
+    const isGeoLocationEnabled = mergedConditions?.geoLocationBox === true
+
+    if (!isGeoLocationEnabled) {
+      return
+    }
+
+    const hexIds = this.parseGeoLocationHexIds(mergedConditions?.geoLocation)
+    if (hexIds.length === 0) {
+      return
+    }
+
+    const geoLocationValue = hexIds.join(', ')
+    this.setState((prevState) => {
+      const prevHexIds = Array.isArray(prevState.geoLocationData?.coordinates) ? prevState.geoLocationData.coordinates : []
+      if (prevState.geoLocationValue === geoLocationValue && _.isEqual(prevHexIds, hexIds)) {
+        return null
+      }
+
+      return {
+        geoLocationValue,
+        geoLocationData: { coordinates: hexIds }
+      }
+    })
+  }
+
+  handleGeoLocationCommit = (hexids) => {
+    if (!Array.isArray(hexids) || hexids.length === 0 || !GEOLOCATION_REGION.includes(this.props.region)) {
+      return
+    }
+
+    const geoLocationValue = hexids.join(', ')
     const currentConditions = this.props.currentView?.view?.conditions || {}
-    const updatedConditions = { ...currentConditions }
-    delete updatedConditions.geoLocation
-    delete updatedConditions.geoLocationBox
+    const updatedConditions = {
+      ...currentConditions,
+      geoLocation: geoLocationValue,
+      geoLocationBox: true
+    }
+
+    delete updatedConditions.mktEnbSectorCarrier
+    delete updatedConditions.mktGnbDuSectorCarrier
+
+    this.setState(
+      {
+        geoLocationData: { coordinates: hexids },
+        geoLocationValue,
+        showGeoLocationLayer: true,
+        queryViewFilterConditions: updatedConditions
+      },
+      () => {
+        this.checkCPNI(false, updatedConditions)
+      }
+    )
+
+    this.props.updateView('geoLocationFilter', { coordinates: hexids })
+    this.props.updateView('showGeoLocationLayer', true)
+    this.props.updateView('conditions', updatedConditions)
+    this.setQueryFilterConditions(updatedConditions)
+  }
+clearHexIds = () => {
+    this.setState({ geoLocationData: {}, geoLocationValue: '', showGeoLocationLayer: false })
+    const currentConditions = this.props.currentView?.view?.conditions || {}
+    const updatedConditions = {
+      ...currentConditions,
+      geoLocation: '',
+      geoLocationBox: false
+    }
+    this.props.updateView('showGeoLocationLayer', false)
     this.props.updateView('conditions', updatedConditions)
     this.setQueryFilterConditions(updatedConditions)
   }
@@ -611,13 +780,19 @@ class QueryScreenLayout extends Component {
   }
 
   componentDidMount() {
+    // Capture phase ensures clicks on Leaflet/map canvas still close dropdowns even if bubbling is stopped.
+    document.addEventListener('pointerdown', this.handleGlobalDropdownClickAway, true)
     if (this.props.currentView?.viewname) {
       const view = this.props.currentView.view
+      this.hydrateGeoLocationFromView(view)
       this.setState({
         selectedMarkets: view?.selectedMarkets,
+        selectedMarkets5G: view?.selectedMarkets5G,
         selectedDistance: view?.selectedDistance,
         csvmaxlimit: view?.csvmaxlimit,
         mapKPIDetails: view.mapKPIDetails,
+        kpiListObject: view?.kpiListObject || [],
+        geoLocationKpiListObject: view?.geoLocationKpiListObject || [],
         network: view?.network,
         only_FWA: view?.only_FWA,
         showArc: view?.showArc ?? false,
@@ -637,12 +812,16 @@ class QueryScreenLayout extends Component {
         defaultColor: view?.defaultColor,
         initialColor: view?.defaultColorChange ?? '#0000FF',
         showHeatMapLayer: view?.showHeatMapLayer,
+        showGeoLocationLayer: view?.showGeoLocationLayer ?? false,
+        showFwaViolationLayer: view?.showFwaViolationLayer ?? false,
         disablePlot:
           (view.showArc && view.selectedDistance !== '' && !view.showSector) ||
           (view.showSector && view.selectedMarkets?.length > 0 && !view.showArc) ||
           (view.showArc && view.showSector && view.selectedDistance !== '' && view.selectedMarkets?.length > 0)
             ? false
             : true
+      }, () => {
+        this.tryAutoApplyMapFiltersFromView(view)
       })
 
       if (view?.chartType) {
@@ -686,7 +865,7 @@ class QueryScreenLayout extends Component {
           this.setState({ currentChartTab: 'throughput' })
         }
 
-        const model = Model.fromJson(queryScreenLayout)
+        const model = Model.fromJson(migrateChartMapLayout(queryScreenLayout))
         model.setOnAllowDrop(this.allowDrop)
         this.setState({ model: model })
       }
@@ -924,7 +1103,12 @@ class QueryScreenLayout extends Component {
   }
 
   /***model for report */
+<<<<<<< HEAD
+ setLayoutModel = (layoutModel) => {
+   const model = migrateChartMapModel(layoutModel)
+=======
   setLayoutModel = (model) => {
+>>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
     model.setOnAllowDrop(this.allowDrop)
     const region = window.sessionStorage.getItem('region') || ''
     const isDmcRegion = region_config[region]?.isDmcRegion === true
@@ -936,13 +1120,43 @@ class QueryScreenLayout extends Component {
     }
     // Apply DMC region layout filter
     const filteredModel = this.applyDmcLayoutFilter(model)
+<<<<<<< HEAD
+    const finalModel = this.removeLeftMapTabByVendor(filteredModel)
+    this.setState({ model: finalModel, needsSelectConfigure: isDmcRegion }, () => {
+=======
     // Use callback to apply selectTab after model is rendered
     this.setState({ model: filteredModel, needsSelectConfigure: isDmcRegion }, () => {
+>>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
       if (this.state.needsSelectConfigure) {
         this.state.model.doAction(Actions.selectTab('configure'))
         this.setState({ needsSelectConfigure: false })
       }
     })
+  }
+  
+  removeLeftMapTabByVendor = (model) => {
+    const shouldRemoveMapTab =
+      ['MNI', 'ECDS', 'DMC'].includes(this.props.vendor) || GEOLOCATION_REGION.includes(this.props.region)
+
+    if (!shouldRemoveMapTab) return model
+
+    const config = model.toJson()
+    if (Array.isArray(config?.borders)) {
+      config.borders = config.borders.map((border) => {
+        if (border?.location !== 'left' || !Array.isArray(border.children)) {
+          return border
+        }
+
+        return {
+          ...border,
+          children: border.children.filter(
+            (tab) => tab?.id !== 'configureMap' && tab?.component !== 'configureMap' && tab?.name?.trim() !== 'Map'
+          )
+        }
+      })
+    }
+
+    return Model.fromJson(config)
   }
 
   /**
@@ -956,7 +1170,7 @@ class QueryScreenLayout extends Component {
     if (!isDmcRegion) return model
 
     // Allowed tab IDs for DMC regions
-    const allowedBorderTabs = ['AdditionalColumns', 'configure', 'userviews', 'configureChart', 'kpiExplorer']
+    const allowedBorderTabs = ['AdditionalColumns', 'configure', 'userviews', 'kpiExplorer']
     const allowedLayoutTabs = [
       // Raw Records tabset and tab
       'Raw Records',
@@ -1178,6 +1392,12 @@ class QueryScreenLayout extends Component {
     }
 
     if (prevState.rawData !== this.state.rawData) {
+      if (this.waitingForRawDataAfterGetData) {
+        this.waitingForRawDataAfterGetData = false
+        this.shouldAutoApplyMapFiltersAfterGetData = false
+        this.setConfiguration()
+      }
+
       if (this.state.IMSI_from_Killer_UE) {
         this.setConfiguration()
       }
@@ -1197,8 +1417,13 @@ class QueryScreenLayout extends Component {
         const prevVendor = region_config[prevProps.region]?.vendor ?? prevProps.vendor
         const nextVendor = region_config[this.props.region]?.vendor ?? this.props.vendor
         const vendorChanged = prevVendor !== nextVendor
+<<<<<<< HEAD
+         const catalogChanged = vendorChanged || !sameRegionType
+        const preservedColumns = catalogChanged
+=======
         // Same vendor => same column catalog, so keep the user's/view's selected columns
         const preservedColumns = vendorChanged
+>>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
           ? []
           : [
               ...(this.state.additionalColumns?.length > 0
@@ -1222,8 +1447,13 @@ class QueryScreenLayout extends Component {
           ecdsCharts: defaultECDSCharts,
           mniCharts: defaultMNICharts,
           chartType: [],
+<<<<<<< HEAD
+         // Only clear column-related state when the column catalog actually changes
+        ...(catalogChanged && {
+=======
          // Only clear column-related state when the vendor (and thus column catalog) changes
         ...(vendorChanged && {
+>>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
           additionalColumns: [],
           additionalColumnsOptions: [],
           totalCount: 0,
@@ -1235,7 +1465,7 @@ class QueryScreenLayout extends Component {
         // Clear stale event-grid/ladder state without forcing the raw-record grid into a permanent loading state
 
         // Also clear Redux props for queryAdditionalColumns so modal doesn't show old values
-        if (vendorChanged) {
+        if (catalogChanged) {
         this.props.updateView('queryAdditionalColumns', [])
         this.props.updateView('queryAdditionalColumnsTotal', 0)
         this.props.updateView('queryDefaultColumnsTotal', 0)
@@ -1278,7 +1508,11 @@ class QueryScreenLayout extends Component {
               (col) => !mandatoryColumns.includes(col) && additionalColumnsOptions.includes(col)
             )
             this.setState({ additionalColumnsOptions: additionalColumnsOptions })
+<<<<<<< HEAD
+            if (!catalogChanged && keptColumns.length > 0) {
+=======
             if (!vendorChanged && keptColumns.length > 0) {
+>>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
               // Only push an update if filtering (e.g. DMC-blocked columns) actually changed the list,
               // since handleAdditionalColumnsChange also resets the view's saved grid column state.
               const filteredKept = this.filterDmcAdditionalColumns(keptColumns)
@@ -1302,12 +1536,19 @@ class QueryScreenLayout extends Component {
       prevProps?.currentView?.viewname !== this.props.currentView.viewname &&
       this.props.currentView.viewname !== ''
     ) {
+      this.didAutoApplyMapFiltersFromView = false
+      this.shouldAutoApplyMapFiltersAfterGetData = false
+      this.waitingForRawDataAfterGetData = false
       const view = this.props.currentView.view
+      this.hydrateGeoLocationFromView(view)
       this.setState({
         selectedMarkets: view?.selectedMarkets,
+        selectedMarkets5G: view?.selectedMarkets5G,
         selectedDistance: view?.selectedDistance,
         csvmaxlimit: view?.csvmaxlimit,
         mapKPIDetails: view.mapKPIDetails,
+        kpiListObject: view?.kpiListObject || [],
+        geoLocationKpiListObject: view?.geoLocationKpiListObject || [],
         network: view?.network,
         only_FWA: view?.only_FWA,
         showArc: view?.showArc,
@@ -1327,11 +1568,15 @@ class QueryScreenLayout extends Component {
         defaultColor: view?.defaultColor,
         initialColor: view?.defaultColorChange ?? '#0000FF',
         showHeatMapLayer: view?.showHeatMapLayer,
+        showGeoLocationLayer: view?.showGeoLocationLayer ?? false,
+        showFwaViolationLayer: view?.showFwaViolationLayer ?? false,
         subfieldsSelectedRow: [],
         mapData: [],
         neTabledata: [],
         eventsSelectedRow: [],
         eventType: null
+      }, () => {
+        this.tryAutoApplyMapFiltersFromUrlView(view)
       })
 
       if (view?.chartType) {
@@ -1401,34 +1646,35 @@ class QueryScreenLayout extends Component {
     const region = window.sessionStorage.getItem('region') || ''
     const isDmcRegion = region && !region.includes('_MNI') && this.props.vendor === 'MNI'
 
-    if (
-      isDmcRegion &&
-      this.state.model &&
-      this.state.model._idMap &&
-      this.state.model._idMap.configureMap === undefined
-    ) {
-      this.state.model.doAction(
-        Actions.addNode(
-          {
-            type: 'tab',
-            id: 'configureMap',
-            name: 'Map',
-            component: 'configureMap',
-            enableClose: false,
-            show: false
-          },
-          this.state.model
-            .getBorderSet()
-            .getBorders()
-            .find((b) => {
-              return b.getLocation() === DockLocation.LEFT
-            })
-            .getId(),
-          DockLocation.LEFT,
-          3
-        )
-      )
-    }
+    // if (
+    //   isDmcRegion &&
+    //   this.state.model &&
+    //   this.state.model._idMap &&
+    //   this.state.model._idMap.configureMap === undefined
+    // ) {
+    //   this.state.model.doAction(
+    //     Actions.addNode(
+    //       {
+    //         type: 'tab',
+    //         id: 'configureMap',
+    //         name: 'Map',
+    //         component: 'configureMap',
+    //         enableClose: false,
+    //         show: false
+    //       },
+    //       this.state.model
+    //         .getBorderSet()
+    //         .getBorders()
+    //         .find((b) => {
+    //           return b.getLocation() === DockLocation.LEFT
+    //         })
+    //         .getId(),
+    //       DockLocation.LEFT,
+    //       3
+    //     )
+    //   )
+    // }
+
 
     // uncomment below code if map tab is enabled
     if (prevState.network !== this.state.network || prevProps.region !== this.props.region) {
@@ -1489,7 +1735,7 @@ class QueryScreenLayout extends Component {
       const region = window.sessionStorage.getItem('region') || ''
       const isDmcRegion = region && !region.includes('_MNI') && region_config[region]?.vendor === 'MNI'
       this.state.model.doAction(Actions.deleteTab('event_map'))
-      this.layoutRef.current.addTabToTabSet('chartMap', {
+      this.layoutRef.current.addTabToTabSet(this.state.model.getNodeById(MAP_TABSET_ID) ? MAP_TABSET_ID : 'chartMap', {
         type: 'tab',
         component: 'event_map',
         name: 'Map',
@@ -1779,7 +2025,9 @@ class QueryScreenLayout extends Component {
         splitByCarrier: this.state.splitByCarrier === 'Yes' ? true : false
       }
       const vendor = region_config[this.props.region]?.vendor ?? 'MNI'
-      const url = API_Config[vendor].queryMapUrl + '_V2'
+      const isDmcRegionPlot = isDmcRegionForRouting(this.props.region)
+      const vendorConfig = API_Config[vendor]
+      const url = isDmcRegionPlot ? (vendorConfig.mapUrlDMC ?? vendorConfig.queryMapUrl + '_V2') : vendorConfig.queryMapUrl + '_V2'
       const hostname = vendor === 'ECDS' ? ecdsmapHostName : mapHostName
       try {
         const reqbody = {
@@ -2588,8 +2836,14 @@ class QueryScreenLayout extends Component {
 
       if (!this.state.isCVSdownload) {
         if (this.state.getSubscriberJourneyFromFilter) {
+          if (this.shouldAutoApplyMapFiltersAfterGetData) {
+            this.waitingForRawDataAfterGetData = true
+          }
           this.handleFilterSubscriberJourney()
         } else {
+          if (this.shouldAutoApplyMapFiltersAfterGetData) {
+            this.waitingForRawDataAfterGetData = true
+          }
           this.getData(filterCondition, Boolean(this.props.currentView?.view?.showQueryBuilder)).then((res) => {
             if (res?.length === 0) {
               this.setState({
@@ -2728,6 +2982,7 @@ class QueryScreenLayout extends Component {
     this.setState({ showQueryData: true })
   }
   componentWillUnmount() {
+    document.removeEventListener('pointerdown', this.handleGlobalDropdownClickAway, true)
     localStorage.removeItem(gotoConstants.QUERYSECTORDETAILS)
     this.props.setQueryColumns({ additionalColumns: [], defaultColumns: [] })
     this.props.setAdditionalColumns([])
@@ -3111,6 +3366,162 @@ class QueryScreenLayout extends Component {
     this.setState({ chartType: charts })
   }
 
+  getSelectedChartCount = () => {
+    if (this.props.vendor === 'MNI' || this.isDmcRegion()) {
+      const activeCharts = this.isDmcRegion() ? this.state.dmcCharts : this.state.mniCharts
+      return activeCharts.reduce(
+        (count, group) => count + group.options.filter((option) => option.value === true).length,
+        0
+      )
+    }
+    return this.state.ecdsCharts.filter((option) => option.value === true).length
+  }
+
+  renderChartGroupActions = (onSelectAll, onDeselectAll) => (
+    <div className='flex justify-between border-b border-gray-300 pb-1 mb-2'>
+      <button type='button' className='flex items-center text-sm' onClick={onSelectAll}>
+        <CheckIcon className='mr-1 h-3 w-3' /> Select All
+      </button>
+      <button type='button' className='flex items-center text-sm' onClick={onDeselectAll}>
+        <XIcon className='mr-1 h-3 w-3' /> Deselect All
+      </button>
+    </div>
+  )
+
+  renderChartOptions = () => {
+    if (this.props.vendor === 'MNI') {
+      const activeCharts = this.isDmcRegion() ? this.state.dmcCharts : this.state.mniCharts
+      return (
+        <Grid.Row md={1} style={{ marginBottom: '0px', padding: '0px', marginLeft: '10px' }}>
+          <Grid.Column>
+            {activeCharts.map((eachType, index) => {
+              return (
+                <div className='chartCheckBoxQuery' key={eachType.key}>
+                  <h4 className='label'>{eachType.key}</h4>
+                  {this.renderChartGroupActions(
+                    () => {
+                      const charts = [...activeCharts]
+                      charts[index] = {
+                        ...charts[index],
+                        options: charts[index].options.map((option) => ({ ...option, value: true }))
+                      }
+                      if (this.isDmcRegion()) this.setState({ dmcCharts: charts })
+                      else this.setState({ mniCharts: charts })
+                      this.handleChange(charts)
+                    },
+                    () => {
+                      const charts = [...activeCharts]
+                      charts[index] = {
+                        ...charts[index],
+                        options: charts[index].options.map((option) => ({ ...option, value: false }))
+                      }
+                      if (this.isDmcRegion()) this.setState({ dmcCharts: charts })
+                      else this.setState({ mniCharts: charts })
+                      this.handleChange(charts)
+                    }
+                  )}
+                  <div className='flex flex-col gap-2'>
+                    {eachType.options.map((option, optionIndex) => {
+                      return (
+                        <div className='flex items-center' key={option.label}>
+                          <Checkbox
+                            name={option.label}
+                            checked={option.value}
+                            onCheckedChange={(value) => {
+                              if (this.isDmcRegion()) {
+                                const charts = [...this.state.dmcCharts]
+                                charts[index].options[optionIndex].value = value
+                                this.setState({ dmcCharts: charts })
+                                this.handleChange(charts)
+                              } else {
+                                const charts = [...this.state.mniCharts]
+                                charts[index].options[optionIndex].value = value
+                                this.setState({ mniCharts: charts })
+                                this.handleChange(charts)
+                              }
+                            }}
+                            required
+                          />
+                          <CheckboxLabel>{option.label}</CheckboxLabel>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })}
+          </Grid.Column>
+        </Grid.Row>
+      )
+    }
+    return (
+      <Grid.Row md={1} style={{ marginBottom: '0px', padding: '0px', marginLeft: '10px' }}>
+        <Grid.Column>
+          <div className='chartCheckBox'>
+            <h4 className='label'>Choose</h4>
+            {this.renderChartGroupActions(
+              () => {
+                const charts = this.state.ecdsCharts.map((option) => ({ ...option, value: true }))
+                this.setState({ ecdsCharts: charts })
+                this.handleChange(charts)
+              },
+              () => {
+                const charts = this.state.ecdsCharts.map((option) => ({ ...option, value: false }))
+                this.setState({ ecdsCharts: charts })
+                this.handleChange(charts)
+              }
+            )}
+            <div className='flex flex-col gap-2'>
+              {this.state.ecdsCharts?.map((option, index) => {
+                return (
+                  <div className='flex items-center' key={option.id}>
+                    <Checkbox
+                      name={option.label}
+                      id={option.label}
+                      checked={option.value}
+                      onCheckedChange={(value) => {
+                        const charts = [...this.state.ecdsCharts]
+                        charts[index].value = value
+                        this.setState({ ecdsCharts: charts })
+                        this.handleChange(charts)
+                      }}
+                      required
+                    />
+                    <CheckboxLabel>{option.label}</CheckboxLabel>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </Grid.Column>
+      </Grid.Row>
+    )
+  }
+
+  renderChooseChartDropdown = () => {
+    return (
+      <div className='flex items-center justify-end' style={{ flex: '0 0 auto', padding: '4px 8px' }}>
+        <Popover.Root>
+          <Popover.Trigger>
+            <DropdownButton className='w-auto min-w-[160px]' data-testid='choose-chart-dropdown'>
+              {this.getSelectedChartCount() > 0 ? `${this.getSelectedChartCount()} Selected` : 'Choose Chart'}
+            </DropdownButton>
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content align='end' sideOffset={4}>
+              <div
+                style={{ maxHeight: '60vh', overflowY: 'auto', padding: '10px', minWidth: '260px' }}
+                onWheel={(e) => e.stopPropagation()}
+              >
+                {this.renderChartOptions()}
+              </div>
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
+      </div>
+    )
+  }
+
   handleAdditionalColumnsChange = (newColumns) => {
     // Filter out any columns that might be from pinned row data
     const filteredColumns = this.filterDmcAdditionalColumns(newColumns).filter(
@@ -3135,7 +3546,6 @@ class QueryScreenLayout extends Component {
     this.props.updateView('queryAdditionalColumnsTotal', this.state.additionalColumnsOptions.length - numOfColumns)
     this.props.updateView('queryDefaultColumnsTotal', numOfColumns)
     this.props.setAdditionalColumns(filteredColumns)
-    this.createThroughputChart()
     setTimeout(() => {
       if (this.isDualListUpdateRef) {
         this.isDualListUpdateRef.current = false
@@ -3368,18 +3778,6 @@ class QueryScreenLayout extends Component {
     this.setState({ selectedLabelType: e.target.value })
   }
 
-  chartZoomCheckbox() {
-    return (
-      <div>
-        <ChartUtil
-          name={Zoom_Chart_Label}
-          chartZoomFlag={this.props.currentView.view.Zoom}
-          updateView={this.props.updateView}
-        />
-      </div>
-    )
-  }
-
   ladderDiagramEvents = (data) => {
     this.setState({ ladderDiagramEvent: data })
   }
@@ -3592,6 +3990,10 @@ class QueryScreenLayout extends Component {
     } else {
       delete payloadFilterCondition.mktGnbDuSectorCarrier
     }
+    // when we load view sometimes in the filterCondition selectedMarkets is passed which makes the query fail
+    delete payloadFilterCondition.selectedMarkets4G
+    delete payloadFilterCondition.selectedMarkets5G
+
     const mandatoryColumns = getMandatoryColumns(this.props.vendor)
     //check to remove additional IMEI digits if it exceeds 14 characters
     if (payloadFilterCondition?.IMEI) {
@@ -3646,14 +4048,32 @@ class QueryScreenLayout extends Component {
       isAdhocFilter: effectiveIsAdhoc
     })
     if (GEOLOCATION_REGION.includes(this.props.region)) {
-      if (this.props.currentView?.view?.conditions.geoLocationBox === true) {
-        payloadFilterCondition['geoLocation'] = this.state?.geoLocationData?.coordinates?.join(',')
+      const payloadGeoLocationBox = payloadFilterCondition?.geoLocationBox === true
+      const viewGeoLocationBox = this.props.currentView?.view?.conditions?.geoLocationBox === true
+      const useGeoLocation = payloadGeoLocationBox || viewGeoLocationBox
+
+      if (useGeoLocation) {
+        const geoCoordinates =
+          Array.isArray(this.state?.geoLocationData?.coordinates) && this.state.geoLocationData.coordinates.length > 0
+            ? this.state.geoLocationData.coordinates
+            : []
+        const fallbackGeoLocation =
+          typeof payloadFilterCondition?.geoLocation === 'string'
+            ? payloadFilterCondition.geoLocation.replace(/\s+/g, '')
+            : ''
+        const geoLocationValue = geoCoordinates.length > 0 ? geoCoordinates.join(',') : fallbackGeoLocation
+
+        if (geoLocationValue) {
+          payloadFilterCondition['geoLocation'] = geoLocationValue
+        } else {
+          delete payloadFilterCondition['geoLocation']
+        }
         delete payloadFilterCondition['mktGnbDuSectorCarrier']
         delete payloadFilterCondition['mktEnbSectorCarrier']
       } else {
         delete payloadFilterCondition['geoLocation']
-        delete payloadFilterCondition['geoLocationBox']
       }
+      delete payloadFilterCondition['geoLocationBox']
     } else {
       delete payloadFilterCondition['geoLocation']
       delete payloadFilterCondition['geoLocationBox']
@@ -3859,10 +4279,16 @@ class QueryScreenLayout extends Component {
       }
 
       if (!isAdhoc && this.state.getSubscriberJourneyFromFilter) {
+        if (this.shouldAutoApplyMapFiltersAfterGetData) {
+          this.waitingForRawDataAfterGetData = true
+        }
         this.handleFilterSubscriberJourney()
         return
       }
 
+      if (this.shouldAutoApplyMapFiltersAfterGetData) {
+        this.waitingForRawDataAfterGetData = true
+      }
       this.getData(filterCondition, isAdhoc).then((res) => {
         if (res?.length === 0) {
           this.setState({
@@ -4001,6 +4427,435 @@ class QueryScreenLayout extends Component {
     }
     return null
   }
+  
+  getDistanceOptions = () =>
+    this.props.vendor !== 'ECDS'
+      ? (!this.props?.region?.includes('_MNI') && this.props?.vendor === 'MNI')
+        ? (this.dmcDistanceList || [])
+        : (this.distanceList || [])
+      : this.state.toggleSwitch
+        ? this.ecdsDistanceList5G
+        : this.ecdsDistanceList || []
+
+  getColoringSelectionLabel = (list) => {
+    const selectedValues = Array.isArray(list)
+      ? list
+          .filter((item) => item?.checked)
+          .map((item) => `${item?.value ?? ''}`.trim())
+          .filter(Boolean)
+      : []
+
+    if (selectedValues.length === 0) return 'Select'
+    if (selectedValues.length < 3) return selectedValues.join(', ')
+    return `${selectedValues.length} selected`
+  }
+
+  hasActiveMapFilters = () =>
+    this.state.selectedLabel !== 'No' ||
+    this.state.showFemtoLabels !== 'No' ||
+    this.state.splitByCarrier !== 'No' ||
+    Boolean(this.state.showGeoLocationLayer) ||
+    Boolean(this.state.showFwaViolationLayer) ||
+    (Array.isArray(this.state.kpiListObject) && this.state.kpiListObject.some((kpi) => kpi?.checked))
+
+  renderSectorLayerSettings = () => (
+    <div className='chartCheckBoxQuery dist-bin'>
+      <div className='query-map-filter-row sizeSelect' style={{ marginBottom: '10px' }}>
+        <h4 className='label query-map-filter-row-label'>Data plot sizes</h4>
+        <div className='query-map-filter-row-field'>
+          <Select
+            options={[
+              { value: { femto: 0.5, cellSite: 0.5, text: 0.8 }, label: 'Small' },
+              { value: { femto: 1, cellSite: 1, text: 1 }, label: 'Medium' },
+              { value: { femto: 1.5, cellSite: 2, text: 1.5 }, label: 'Large' }
+            ]}
+            defaultValue={{ value: { femto: 1, cellSite: 1, text: 1 }, label: 'Medium' }}
+            onChange={(option) => this.handleSizeChange(option)}
+            value={
+              this.props.currentView?.view?.attributeSize && {
+                value: this.props.currentView?.view?.attributeSize?.value,
+                label: this.props.currentView?.view?.attributeSize?.label
+              }
+            }
+          />
+        </div>
+      </div>
+      <div className='query-map-filter-row' style={{ marginBottom: '10px' }}>
+        <h4 className='label query-map-filter-row-label'>Sector Layer Technology</h4>
+        <div style={{ marginBottom: '10px' }}>
+        <div className='flex items-center gap-2'>
+          <span>4G</span>
+          <Switch checked={this.state.toggleSwitch} onCheckedChange={this.onToggleChanged} />
+          <span>5G</span>
+        </div>
+      </div>
+      </div>
+      <div className='query-map-filter-row' style={{ marginBottom: '10px' }}>
+        <div className='query-map-filter-row-label-wrap'>
+          <h4 className='label query-map-filter-row-label'>
+            Markets
+            <span className='aestrix'>*</span>
+          </h4>
+        </div>
+        <div className='query-map-filter-row-field' ref={this.marketsDropdownRef}>
+        <CheckboxMultiSelect
+          name='map sector markets'
+          id='map sector markets'
+          labelKey='label'
+          valueKey='value'
+          options={this.state.MarketOptions}
+          open={this.state.showMarketsDropdown}
+          onOpenChange={(isOpen) => {
+            this.setState({ showMarketsDropdown: isOpen })
+          }}
+          contentProps={{
+            className: 'query-map-markets-dropdown-content',
+            onPointerDownOutside: () => {
+              this.setState({ showMarketsDropdown: false })
+            },
+            onEscapeKeyDown: () => {
+              this.setState({ showMarketsDropdown: false })
+            }
+          }}
+          value={Array.from(
+            new Map(
+              [...(
+                (this.state.toggleSwitch ? this.state.selectedMarkets5G : this.state.selectedMarkets)?.map((value) => ({
+                  value
+                })) ?? []
+              )].map((item) => [item.value, item])
+            ).values()
+          )}
+          onChange={(value) => {
+            const uniqueValues = Array.from(new Set(value.map((e) => e.value)))
+            if (this.state.toggleSwitch) {
+              this.onChangeMarketDropdown5G(uniqueValues)
+            } else {
+              this.onChangeMarketDropdown(uniqueValues)
+            }
+          }}
+          className=' w-96'
+        />
+        </div>
+      </div>
+
+      <Grid.Row md={1} style={{ marginBottom: '0px', padding: '0px' }}>
+        <div className='query-map-filter-row'>
+          <strong className='query-map-filter-row-label'>Site Labels</strong>
+          <div className='query-map-filter-row-field'>
+            <Select
+              options={[
+                { value: 'No', label: 'NO' },
+                { value: 'Yes', label: 'YES' }
+              ]}
+              value={
+                this.state.selectedLabel === 'Yes'
+                  ? { value: 'Yes', label: 'YES' }
+                  : { value: 'No', label: 'NO' }
+              }
+              onChange={(option) => {
+                this.setState({ selectedLabel: option?.value || 'No' })
+              }}
+              className=' w-96'
+            />
+          </div>
+        </div>
+      </Grid.Row>
+
+      <Grid.Row md={1} style={{ marginBottom: '0px', padding: '0px' }}>
+        {this.state.selectedLabel === 'Yes' && (
+          <div className='query-map-filter-row'>
+            <label htmlFor='labels' className='query-map-filter-row-label'>
+              Choose a Label:
+            </label>
+            <select
+              onChange={this.onLabelChange}
+              value={this.state.selectedLabelType}
+              name='labels'
+              id='labels'
+              className='query-map-filter-row-field'
+            >
+              <option value='cell_name'>Site Name</option>
+              <option value='carrier_key'>Site Number</option>
+            </select>
+          </div>
+        )}
+      </Grid.Row>
+
+      <Grid.Row md={1} style={{ marginBottom: '0px', padding: '0px' }}>
+        <div className='query-map-filter-row'>
+          <strong className='query-map-filter-row-label'>Show Femto Labels</strong>
+          <div className='query-map-filter-row-field'>
+            <Select
+              options={[
+                { value: 'No', label: 'NO' },
+                { value: 'Yes', label: 'YES' }
+              ]}
+              value={
+                this.state.showFemtoLabels === 'Yes'
+                  ? { value: 'Yes', label: 'YES' }
+                  : { value: 'No', label: 'NO' }
+              }
+              onChange={(option) => {
+                this.setState({ showFemtoLabels: option?.value || 'No' })
+              }}
+              className=' w-96'
+            />
+          </div>
+          {!this.state.showArc && <br />}
+        </div>
+      </Grid.Row>
+      {GEOLOCATION_REGION.includes(this.props.region) ? (
+        <>
+          <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+            <div style={{ flex: 1 }}>
+              <TransparencySlider
+                header={'Sector Layer Opacity'}
+                defaultValue={100}
+                updateView={this.props.updateView}
+                viewComponentName={'SectorOpacity'}
+                currentView={this.props.currentView?.view}
+                currentScreen={this.props.screenName}
+                max={100}
+                min={0}
+                step={2}
+              />
+            </div>
+            <div style={{ flex: 1 }}>
+              <TransparencySlider
+                header={'GeoLocation Opacity'}
+                defaultValue={100}
+                updateView={this.props.updateView}
+                viewComponentName={'GeoLocationOpacity'}
+                currentView={this.props.currentView?.view}
+                currentScreen={this.props.screenName}
+                max={100}
+                min={0}
+                step={2}
+              />
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: '24px', alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <span>
+                <b>GeoLocation Layer</b>
+              </span>
+              <span style={{ top: '-5px', left: '3px' }}>
+                <Switch
+                  id='defaultSwitchGeoLocation'
+                  checked={this.state.showGeoLocationLayer ? this.state.showGeoLocationLayer : false}
+                  onCheckedChange={(value) => {
+                    this.props.updateView('showGeoLocationLayer', value)
+                    this.setState({ showGeoLocationLayer: value })
+                    if (!value) {
+                      this.setState({
+                        showSpiderLines: false,
+                        estimatedLocationSpiderLines: [],
+                        activeSpiderLineRecord: null
+                      })
+                    }
+                  }}
+                />
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <span>
+                <b>FWA Violation Layer</b>
+              </span>
+              <span>
+                <Switch
+                  id='defaultSwitchFwaViolation'
+                  checked={this.state.showFwaViolationLayer}
+                  onCheckedChange={(value) => {
+                    this.props.updateView('showFwaViolationLayer', value)
+                    this.setState({ showFwaViolationLayer: value })
+                  }}
+                />
+              </span>
+            </div>
+          </div>
+
+          <div className='query-map-filter-row'>
+            <h4 className='label query-map-filter-row-label'>GeoLocation Coloring</h4>
+            <div className='query-map-filter-row-field query-map-filters-inline-dropdown-shell' ref={this.geoColorDropdownRef}>
+              <Popover.Root
+                open={this.state.showGeoLocationColoringDropdown}
+                onOpenChange={(isOpen) => {
+                  this.setState({ showGeoLocationColoringDropdown: isOpen })
+                }}
+              >
+                <Popover.Trigger>
+                  <button type='button' className='query-map-filters-inline-dropdown-trigger'>
+                    <span>{this.getColoringSelectionLabel(this.state.geoLocationKpiListObject)}</span>
+                    <span className='query-map-filters-inline-dropdown-chevron'>
+                      <ChevronDownIcon className='h-4 w-4' />
+                    </span>
+                  </button>
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Content
+                    matchTriggerWidth
+                    sideOffset={6}
+                    className='query-map-filters-inline-dropdown-content-portal'
+                    onPointerDownOutside={() => {
+                      this.setState({ showGeoLocationColoringDropdown: false })
+                    }}
+                    onEscapeKeyDown={() => {
+                      this.setState({ showGeoLocationColoringDropdown: false })
+                    }}
+                  >
+                    <div className='query-map-filters-inline-dropdown-content-body'>
+                      <GeoLocationKPIColorPickerValues
+                        vendor={this.props.vendor}
+                        isFromQueryScreenLayout
+                        onChangeKpi={(geoLocationKpiListObject) => {
+                          this.setState({ geoLocationKpiListObject: geoLocationKpiListObject })
+                          this.props.updateView('geoLocationKpiListObject', geoLocationKpiListObject)
+                        }}
+                        currentView={this.props.currentView?.view}
+                      />
+                    </div>
+                  </Popover.Content>
+                </Popover.Portal>
+              </Popover.Root>
+            </div>
+          </div>
+        </>
+      ) : (
+        <TransparencySlider
+          header={'Sector Layer Opacity'}
+          defaultValue={100}
+          updateView={this.props.updateView}
+          viewComponentName={'SectorOpacity'}
+          currentView={this.props.currentView?.view}
+          currentScreen={this.props.screenName}
+          max={100}
+          min={0}
+          step={2}
+        />
+      )}
+    </div>
+  )
+
+  renderArcLayerSettings = () => {
+    const distanceOptions = this.getDistanceOptions()
+    if(this.state.selectedDistance === null || this.state.selectedDistance === undefined || this.state.selectedDistance === '') 
+      this.setState({ selectedDistance: distanceOptions[0]?.value })
+    return (
+      <div className='chartCheckBoxQuery dist-bin'>
+        <TransparencySlider
+          header={'Arc Layer Opacity'}
+          defaultValue={100}
+          updateView={this.props.updateView}
+          viewComponentName={'arcOpacity'}
+          currentView={this.props.currentView?.view}
+          currentScreen={this.props.screenName}
+          max={100}
+          min={0}
+          step={2}
+        />
+        <Grid.Row md={1} style={{ marginBottom: '0px', padding: '0px' }}>
+          <div className='query-map-filter-row'>
+            <strong className='query-map-filter-row-label'>Split By Carrier</strong>
+            <div className='query-map-filter-row-field'>
+              <Select
+                options={[
+                  { value: 'No', label: 'NO' },
+                  { value: 'Yes', label: 'YES' }
+                ]}
+                value={
+                  this.state.splitByCarrier === 'Yes'
+                    ? { value: 'Yes', label: 'YES' }
+                    : { value: 'No', label: 'NO' }
+                }
+                onChange={(option) => {
+                  this.setState({ splitByCarrier: option?.value || 'No' })
+                }}
+                disabled={this.state.showGeoLocationLayer}
+                className=' w-96'
+              />
+            </div>
+          </div>
+        </Grid.Row>
+        <div className='query-map-filter-row'>
+          <div className='query-map-filter-row-label-wrap'>
+            <h4 className='label query-map-filter-row-label'>Distance Details</h4>
+          </div>
+          <div className='query-map-filter-row-field'>
+            <Select
+              options={distanceOptions}
+              value={distanceOptions.find((option) => option.value === this.state.selectedDistance)}
+              onChange={(option) => this.handleSelectedDistance(option.value)}
+              placeholder='Select Distance'
+              className=' w-96'
+            />
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  renderKpiDetailsSettings = () => {
+    if (
+      this.props.callLocationFeatureFlag &&
+      (this.props.region === 'Carolina_Tennessee' || this.props.region === 'Upstate_New_York_MNI')
+    ) {
+      return null
+    }
+    return (
+      <div className='chartCheckBoxQuery dist-bin'>
+        <div className='query-map-filter-row'>
+          <h4 className='label query-map-filter-row-label'>KPI Details Coloring</h4>
+          <div className='query-map-filter-row-field query-map-filters-inline-dropdown-shell' ref={this.kpiColorDropdownRef}>
+            <Popover.Root
+              open={this.state.showKpiDetailsColoringDropdown}
+              onOpenChange={(isOpen) => {
+                this.setState({ showKpiDetailsColoringDropdown: isOpen })
+              }}
+            >
+              <Popover.Trigger>
+                <button type='button' className='query-map-filters-inline-dropdown-trigger'>
+                  <span>{this.getColoringSelectionLabel(this.state.kpiListObject)}</span>
+                  <span className='query-map-filters-inline-dropdown-chevron'>
+                    <ChevronDownIcon className='h-4 w-4' />
+                  </span>
+                </button>
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Content
+                  matchTriggerWidth
+                  sideOffset={6}
+                  className='query-map-filters-inline-dropdown-content-portal'
+                  onPointerDownOutside={() => {
+                    this.setState({ showKpiDetailsColoringDropdown: false })
+                  }}
+                  onEscapeKeyDown={() => {
+                    this.setState({ showKpiDetailsColoringDropdown: false })
+                  }}
+                >
+                  <div className='query-map-filters-inline-dropdown-content-body'>
+                    <KPIColorPickerValues
+                      vendor={this.props.vendor}
+                      region={this.props.region}
+                      isFromQueryScreenLayout
+                      onChangeKpi={(kpiListObject) => {
+                        this.setState({ kpiListObject: kpiListObject })
+                        this.props.updateView('kpiListObject', kpiListObject)
+                        this.state.showCallLocation && this.setState({ plotClicked: false })
+                      }}
+                      currentView={this.props.currentView?.view}
+                      network={this.state.network}
+                    />
+                  </div>
+                </Popover.Content>
+              </Popover.Portal>
+            </Popover.Root>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   factory(node) {
     //if(node !== 'view'){
@@ -4046,7 +4901,6 @@ class QueryScreenLayout extends Component {
             chartZoomFlag={this.props.currentView?.view?.Zoom}
             showTooltip={this.showTooltip}
             nodeDatafromNeTable={this.state.nodeData}
-            createThroughputChart={this.createThroughputChart}
             latLongData={this.latLongData}
             // rawRecords={this.state.rawRecords}
             callLocationLatLong={this.state.callLocationLatLong}
@@ -4254,93 +5108,19 @@ class QueryScreenLayout extends Component {
         </ErrorBoundary>
       )
     } else if (component === 'configureChart') {
-      const activeCharts = this.isDmcRegion() ? this.state.dmcCharts : this.state.mniCharts;
-      
-      return this.props.vendor === 'MNI' ? (
+      // Kept as a fallback; the chart options now live inside the Category Chart tab
+      return (
         <ErrorBoundary FallbackComponent={ErrorFallback} onReset={this.props.resetUserView}>
-          <div style={{ height: '100%', overflowY: 'auto' }}>
-            <Grid.Row md={1} style={{ marginBottom: '0px', padding: '0px', marginLeft: '10px' }}>
-              <Grid.Column>
-                {activeCharts.map((eachType, index) => {
-                  return (
-                    <div className='chartCheckBoxQuery' key={eachType.key}>
-                      <h4 className='label'>{eachType.key}</h4>
-                      <h4 className='aestrix'>*</h4>
-                      <div className='flex flex-col gap-2'>
-                        {eachType.options.map((option, optionIndex) => {
-                          return (
-                            <div className='flex items-center' key={option.label}>
-                             <Checkbox
-                                name={option.label}
-                                checked={option.value}
-                                onCheckedChange={(value) => {
-                                  if (this.isDmcRegion()) {
-                                    const charts = [...this.state.dmcCharts];
-                                    charts[index].options[optionIndex].value = value;
-                                    this.setState({ dmcCharts: charts });
-                                    this.handleChange(charts);
-                                  } else {
-                                    const charts = [...this.state.mniCharts];
-                                    charts[index].options[optionIndex].value = value;
-                                    this.setState({ mniCharts: charts });
-                                    this.handleChange(charts);
-                                  }
-                                }}
-                                required
-                              />
-                              <CheckboxLabel>{option.label}</CheckboxLabel>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    </div>
-                  )
-                })}
-              </Grid.Column>
-              <Grid.Column style={{ marginTop: '20px' }}>{this.chartZoomCheckbox()}</Grid.Column>
-            </Grid.Row>
-          </div>
-        </ErrorBoundary>
-      ) : (
-        <ErrorBoundary FallbackComponent={ErrorFallback} onReset={this.props.resetUserView}>
-          <div style={{ height: '100%', overflowY: 'auto' }}>
-            <Grid.Row md={1} style={{ marginBottom: '0px', padding: '0px', marginLeft: '10px' }}>
-              <Grid.Column>
-                <div className='chartCheckBox'>
-                  <h4 className='label'>Choose</h4>
-                  <h4 className='aestrix'>*</h4>
-                  <div className='flex flex-col gap-2'>
-                    {this.state.ecdsCharts?.map((option, index) => {
-                      return (
-                        <div className='flex items-center' key={option.id}>
-                          <Checkbox
-                            name={option.label}
-                            id={option.label}
-                            checked={option.value}
-                            onCheckedChange={(value) => {
-                              const charts = [...this.state.ecdsCharts]
-                              charts[index].value = value
-                              this.setState({ ecdsCharts: charts })
-                              this.handleChange(charts)
-                            }}
-                            required
-                          />
-                          <CheckboxLabel>{option.label}</CheckboxLabel>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              </Grid.Column>
-              <Grid.Column style={{ marginTop: '20px' }}>{this.chartZoomCheckbox()}</Grid.Column>
-            </Grid.Row>
-          </div>
+          <div style={{ height: '100%', overflowY: 'auto' }}>{this.renderChartOptions()}</div>
         </ErrorBoundary>
       )
     } else if (component === 'event_chart') {
       return (
         <ErrorBoundary FallbackComponent={ErrorFallback} onReset={this.props.resetUserView}>
-          <div id='eventChart' style={{ flex: '1 1 auto', overflow: 'hidden', height: '92%' }} />
+          <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+            {this.renderChooseChartDropdown()}
+            <div id='eventChart' style={{ flex: '1 1 auto', overflow: 'hidden', height: '92%' }} />
+          </div>
         </ErrorBoundary>
       )
     } else if (component === 'throughput_chart') {
@@ -4356,350 +5136,10 @@ class QueryScreenLayout extends Component {
         </ErrorBoundary>
       )
     } else if (component === 'configureMap') {
-      const distanceOptions =
-        this.props.vendor !== 'ECDS'
-          ? (!this.props?.region?.includes('_MNI') && this.props?.vendor === 'MNI')
-            ? (this.dmcDistanceList || [])
-            : (this.distanceList || [])
-          : this.state.toggleSwitch
-            ? this.ecdsDistanceList5G
-            : this.ecdsDistanceList || []
       return (
         <ErrorBoundary key={this.props.region} FallbackComponent={ErrorFallback} onReset={this.props.resetUserView}>
           <div className='chartCheckBox' style={{ height: '100%', overflowY: 'auto' }}>
             <div className='dist-bin'>
-              {/* <h4 className='label'>Layer Details</h4>
-              <h4 className='aestrix'>*</h4>
-              <div>
-                <Checkbox
-                  checked={this.state.showSector}
-                  name='Layer Details'
-                  id='Layer Details'
-                  onCheckedChange={(value) => this.handleMapChangeSector(value)}
-                  required
-                />
-                <CheckboxLabel htmlFor='Layer Details'>Sector Layer</CheckboxLabel>
-              </div>
-              <div style={{ marginBottom: 10 }}>
-                <div>
-                  <Checkbox
-                    name='Arc Layer'
-                    id='Arc Layer'
-                    checked={this.state.showArc}
-                    onCheckedChange={(value) => this.handleMapChangeArc(value)}
-                    required
-                  />
-                  <CheckboxLabel htmlFor='Arc Layer'>Arc Layer</CheckboxLabel>
-                </div>
-              </div> */}
-              {/* {this.state.showSector && ( */}
-              <div className='custom-accordion-container'>
-                <Accordion type='single' collapsible defaultValue>
-                  <AccordionItem value='sector-settings' className='custom-accordion-item'>
-                    <AccordionTrigger className='custom-accordion-trigger'>
-                      <div className='flex items-center gap-2'>
-                        <h4 className='custom-accordion-label'>Sector Layer</h4>
-                      </div>
-                    </AccordionTrigger>
-                    <AccordionContent className='custom-accordion-content'>
-                      <div className='sizeSelect' style={{ marginBottom: '10px' }}>
-                        <h4 className='label'>Data plot sizes</h4>
-                        <div style={{ width: 150 }}>
-                          <Select
-                            options={[
-                              { value: { femto: 0.5, cellSite: 0.5, text: 0.8 }, label: 'Small' },
-                              { value: { femto: 1, cellSite: 1, text: 1 }, label: 'Medium' },
-                              { value: { femto: 1.5, cellSite: 2, text: 1.5 }, label: 'Large' }
-                            ]}
-                            defaultValue={{ value: { femto: 1, cellSite: 1, text: 1 }, label: 'Medium' }}
-                            onChange={(option) => this.handleSizeChange(option)}
-                            value={
-                              this.props.currentView?.view?.attributeSize && {
-                                value: this.props.currentView?.view?.attributeSize?.value,
-                                label: this.props.currentView?.view?.attributeSize?.label
-                              }
-                            }
-                          />
-                        </div>
-                      </div>
-                      <div style={{ marginBottom: '10px' }}>
-                        <h4 className='label'>Sector Layer Technology</h4>
-                        <div className='flex items-center gap-2'>
-                          <span>4G</span>
-                          <Switch checked={this.state.toggleSwitch} onCheckedChange={this.onToggleChanged} />
-                          <span>5G</span>
-                        </div>
-                      </div>
-                      <div style={{ marginBottom: '10px' }}>
-                        <h4 className='label'>Markets</h4>
-                        <h4 className='aestrix'>*</h4>
-                        <br />
-                        <CheckboxMultiSelect
-                          name='map sector markets'
-                          id='map sector markets'
-                          labelKey='label'
-                          valueKey='value'
-                          options={this.state.MarketOptions}
-                          value={Array.from(
-                            new Map(
-                              [...(this.state.selectedMarkets?.map((value) => ({ value })) ?? [])].map((item) => [
-                                item.value,
-                                item
-                              ])
-                            ).values()
-                          )}
-                          onChange={(value) => {
-                            const uniqueValues = Array.from(new Set(value.map((e) => e.value)))
-                            this.onChangeMarketDropdown(uniqueValues)
-                          }}
-                          className=' w-96'
-                        />
-                      </div>
-
-                      <Grid.Row md={1} style={{ marginBottom: '0px', padding: '0px' }}>
-                        <div className='flex flex-col gap-1'>
-                          <strong>Site Labels</strong>
-                          <RadioGroup
-                            aria-label='Show Labels'
-                            id='Show Labels'
-                            name='Show Labels'
-                            value={this.state.selectedLabel}
-                            onValueChange={(value) => {
-                              this.setState({ selectedLabel: value })
-                            }}
-                          >
-                            <RadioOption id='Show_Labels__Yes' value='Yes'>
-                              Yes
-                            </RadioOption>
-                            <RadioOption id='Show_Labels__No' value='No'>
-                              No
-                            </RadioOption>
-                          </RadioGroup>
-                        </div>
-                      </Grid.Row>
-
-                      <Grid.Row md={1} style={{ marginBottom: '0px', padding: '0px', marginLeft: '10px' }}>
-                        {this.state.selectedLabel === 'Yes' && (
-                          <div>
-                            <label htmlFor='labels'>Choose a Label:</label>
-                            <select
-                              onChange={this.onLabelChange}
-                              value={this.state.selectedLabelType}
-                              name='labels'
-                              id='labels'
-                              style={{ marginLeft: '10px' }}
-                            >
-                              <option value='cell_name'>Site Name</option>
-                              <option value='carrier_key'>Site Number</option>
-                            </select>
-                          </div>
-                        )}
-                      </Grid.Row>
-
-                      <Grid.Row md={1} style={{ marginBottom: '0px', padding: '0px' }}>
-                        <div className='flex flex-col gap-1'>
-                          <strong>Show Femto Labels</strong>
-                          <RadioGroup
-                            aria-label='Femto'
-                            id='Femto'
-                            name='Femto'
-                            value={this.state.showFemtoLabels}
-                            onValueChange={(value) => {
-                              this.setState({ showFemtoLabels: value })
-                            }}
-                          >
-                            <RadioOption id='Femto__Yes' value='Yes'>
-                              Yes
-                            </RadioOption>
-                            <RadioOption id='Femto__No' value='No'>
-                              No
-                            </RadioOption>
-                          </RadioGroup>
-                          {!this.state.showArc && <br />}
-                        </div>
-                      </Grid.Row>
-                      <TransparencySlider
-                        header={'Sector Layer Opacity'}
-                        defaultValue={100}
-                        updateView={this.props.updateView}
-                        viewComponentName={'SectorOpacity'}
-                        currentView={this.props.currentView?.view}
-                        currentScreen={this.props.screenName}
-                        max={100}
-                        min={0}
-                        step={2}
-                      />
-                      {GEOLOCATION_REGION.includes(this.props.region) && (
-                        <>
-                          <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-                            <div style={{ flex: 1 }}>
-                              <TransparencySlider
-                                header={'GeoLocation Opacity'}
-                                defaultValue={100}
-                                updateView={this.props.updateView}
-                                viewComponentName={'GeoLocationOpacity'}
-                                currentView={this.props.currentView?.view}
-                                currentScreen={this.props.screenName}
-                                max={100}
-                                min={0}
-                                step={2}
-                              />
-                            </div>
-
-                            <span>
-                              <b>GeoLocation Layer</b>
-                            </span>
-                            <span style={{ top: '-5px', left: '3px' }}>
-                              <Switch
-                                id='defaultSwitchGeoLocation'
-                                checked={this.state.showGeoLocationLayer ? this.state.showGeoLocationLayer : false}
-                                onCheckedChange={(value) => {
-                                  this.setState({ showGeoLocationLayer: value })
-                                  if (!value) {
-                                    this.setState({
-                                      showSpiderLines: false,
-                                      estimatedLocationSpiderLines: [],
-                                      activeSpiderLineRecord: null
-                                    })
-                                  }
-                                }}
-                              />
-                            </span>
-                          </div>
-                          <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-                            <span>
-                              <b>FWA Violation Layer</b>
-                            </span>
-                            <span>
-                              <Switch
-                                id='defaultSwitchFwaViolation'
-                                checked={this.state.showFwaViolationLayer}
-                                onCheckedChange={(value) => {
-                                  this.setState({ showFwaViolationLayer: value })
-                                }}
-                              />
-                            </span>
-                          </div>
-
-                          <div className='custom-accordion-container'>
-                            <Accordion type='single' collapsible defaultValue>
-                              <AccordionItem value='kpi-coloring' className='custom-accordion-item'>
-                                <AccordionTrigger className='custom-accordion-trigger'>
-                                  <div className='flex items-center gap-2'>
-                                    <h4 className='custom-accordion-label'>GeoLocation Coloring</h4>
-                                  </div>
-                                </AccordionTrigger>
-                                <AccordionContent className='custom-accordion-content'>
-                                  <GeoLocationKPIColorPickerValues
-                                    vendor={this.props.vendor}
-                                    onChangeKpi={(geoLocationKpiListObject) => {
-                                      this.setState({ geoLocationKpiListObject: geoLocationKpiListObject })
-                                      this.props.updateView('geoLocationKpiListObject', geoLocationKpiListObject)
-                                    }}
-                                    currentView={this.props.currentView?.view}
-                                  />
-                                </AccordionContent>
-                              </AccordionItem>
-                            </Accordion>
-                          </div>
-                          <br />
-                        </>
-                      )}
-                    </AccordionContent>
-                  </AccordionItem>
-                </Accordion>
-              </div>
-              {/* // )} */}
-              {/* {this.state.showArc && ( */}
-              <div className='custom-accordion-container'>
-                <Accordion type='single' collapsible defaultValue>
-                  <AccordionItem value='arc-settings' className='custom-accordion-item'>
-                    <AccordionTrigger className='custom-accordion-trigger'>
-                      <div className='flex items-center gap-2'>
-                        <h4 className='custom-accordion-label'>Arc Layer Settings</h4>
-                      </div>
-                    </AccordionTrigger>
-                    <AccordionContent className='custom-accordion-content'>
-                      <div style={{ marginTop: '10px' }}>
-                        <TransparencySlider
-                          header={'Arc Layer Opacity'}
-                          defaultValue={100}
-                          updateView={this.props.updateView}
-                          viewComponentName={'arcOpacity'}
-                          currentView={this.props.currentView?.view}
-                          currentScreen={this.props.screenName}
-                          max={100}
-                          min={0}
-                          step={2}
-                        />
-                        <Grid.Row md={1} style={{ marginBottom: '0px', padding: '0px', marginLeft: '10px' }}>
-                          <div className='flex flex-col gap-1'>
-                            <strong>Split By Carrier</strong>
-                            <RadioGroup
-                              aria-label='Split By Carriers'
-                              id='Split By Carriers'
-                              name='Split By Carriers'
-                              value={this.state.splitByCarrier}
-                              onValueChange={(value) => {
-                                this.setState({ splitByCarrier: value })
-                              }}
-                              disabled={this.state.showGeoLocationLayer}
-                            >
-                              <RadioOption id='Split By Carriers__Yes' value='Yes'>
-                                Yes
-                              </RadioOption>
-                              <RadioOption id='Split By Carriers__No' value='No'>
-                                No
-                              </RadioOption>
-                            </RadioGroup>
-                          </div>
-                        </Grid.Row>
-                        <h4 className='label'>Distance Details</h4>
-                        <h4 className='aestrix'>*</h4>
-                        <br />
-                        <Select
-                          options={distanceOptions}
-                          value={distanceOptions.find((option) => option.value === this.state.selectedDistance)}
-                          onChange={(option) => this.handleSelectedDistance(option.value)}
-                          placeholder='Select Distance'
-                          className=' w-96'
-                        />
-                        <br />
-                      </div>
-                      {!this.props.callLocationFeatureFlag ||
-                      (this.props.region !== 'Carolina_Tennessee' && this.props.region !== 'Upstate_New_York_MNI') ? (
-                        <div className='custom-accordion-container'>
-                          <Accordion type='single' collapsible defaultValue>
-                            <AccordionItem value='kpi-settings' className='custom-accordion-item'>
-                              <AccordionTrigger className='custom-accordion-trigger'>
-                                <div className='flex items-center gap-2'>
-                                  <h4 className='custom-accordion-label'>KPI Details</h4>
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent className='custom-accordion-content'>
-                                <div style={{ marginTop: '10px' }}>
-                                  <KPIColorPickerValues
-                                    vendor={this.props.vendor}
-                                    region ={this.props.region}
-                                    onChangeKpi={(kpiListObject) => {
-                                      this.setState({ kpiListObject: kpiListObject })
-                                      this.props.updateView('kpiListObject', kpiListObject)
-                                      this.state.showCallLocation && this.setState({ plotClicked: false })
-                                    }}
-                                    currentView={this.props.currentView?.view}
-                                    network ={this.state.network}
-                                  />
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          </Accordion>
-                        </div>
-                      ) : null}
-                    </AccordionContent>
-                  </AccordionItem>
-                </Accordion>
-              </div>
-              {/* )} */}
               {this.props.region === 'Carolina_Tennessee' && this.props.callLocationFeatureFlag && (
                 <div style={{ marginBottom: 15 }}>
                   <div>
@@ -4810,6 +5250,7 @@ class QueryScreenLayout extends Component {
                       region={this.props.region}
                       network={this.state.network}
                       vendor={this.props.vendor}
+                      isFromQueryScreenLayout
                       onChangeKpi={(kpiListObject) => {
                         this.setState({ kpiListObject: kpiListObject })
                         this.props.updateView('kpiListObject', kpiListObject)
@@ -4847,7 +5288,9 @@ class QueryScreenLayout extends Component {
       return (
         <ErrorBoundary FallbackComponent={ErrorFallback} onReset={this.props.resetUserView}>
           <MapContainer
-            key={this.props.region}
+            key={`${this.props.region}-${this.props.currentView?.viewname ?? ''}`}
+            viewName={this.props.currentView?.viewname}
+            viewRegion={this.props.currentView?.region}
             goto={this.state.goto}
             region={this.props.region}
             mapData={this.state.mapData}
@@ -4905,6 +5348,7 @@ class QueryScreenLayout extends Component {
             callLocationFeatureFlag={this.props.callLocationFeatureFlag}
             setTechnology={this.props.setTechnology}
             onSetGeoLocationData={this.handleGeoLocationUpdate}
+            onGeoLocationCommitted={this.handleGeoLocationCommit}
             estimatedLocationData={this.state.estimatedLocationData}
             estimatedLocationSpiderLines={this.state.estimatedLocationSpiderLines}
             showGeoLocationLayer={this.state.showGeoLocationLayer}
@@ -4937,6 +5381,13 @@ class QueryScreenLayout extends Component {
             fwaViolationData={this.state.fwaViolationData}
             showFwaViolationLayer={this.state.showFwaViolationLayer}
             highlightedGeoLocation={this.state.highlightedGeoLocation}
+            mapFilterSections={{
+              sectorLayer: this.renderSectorLayerSettings(),
+              arcLayer: this.renderArcLayerSettings(),
+              kpiDetails: this.renderKpiDetailsSettings()
+            }}
+            hasActiveMapFilters={this.hasActiveMapFilters()}
+            onApplyMapFilters={this.setConfiguration}
           />
         </ErrorBoundary>
       )
@@ -5335,44 +5786,6 @@ class QueryScreenLayout extends Component {
     return
   }
 
-  createThroughputChart = () => {
-    if (throughputChartRef) {
-      throughputChartRef.destroyChart()
-    }
-
-    const throughputColumns = ['EndTime']
-    this.state.additionalColumns?.filter((column) => {
-      const columnName = column.toLowerCase()
-      if (
-        (columnName.includes('throughput') || columnName.includes('tput')) &&
-        !columnName.includes('_num') &&
-        !columnName.includes('_denom')
-      ) {
-        throughputColumns.push(column)
-      }
-    })
-
-    if (throughputColumns.length === 1) {
-      return // skip if no throughput columns
-    }
-
-    const container = document.querySelector('#throughputChart')
-    if (!container) {
-      return // don't show popup chart when container cannot be found
-    }
-
-    const rangeChartParams = {
-      cellRange: {
-        columns: throughputColumns
-      },
-      chartType: 'scatter',
-      chartContainer: container
-    }
-    if (this.api !== undefined) {
-      throughputChartRef = this.api?.createRangeChart(rangeChartParams)
-    }
-  }
-
   getLayout = () => {
     const model = this.state.model
     //model.doAction(Actions.deleteTab('summary'))
@@ -5493,21 +5906,10 @@ class QueryScreenLayout extends Component {
     }
     if (params.type === 'FlexLayout_SelectTab' && params.data.tabNode === 'throughput_chart') {
       this.setState({ currentChartTab: 'throughput' })
-      if (!document.querySelector('#throughputChart')) {
-        // need to wait for the dom before creating the chart
-        setTimeout(() => this.createThroughputChart(), 1000)
-      } else {
-        this.createThroughputChart()
-      }
     }
     if (params.type === 'FlexLayout_SelectTab' && params.data.tabNode === 'event_chart') {
       this.setState({ currentChartTab: 'event' })
-      if (!document.querySelector('#throughputChart')) {
-        // need to wait for the dom before creating the chart
-        setTimeout(() => this.createThroughputChart(), 1000)
-      } else {
-        // this.createChart()
-      }
+      // this.createChart()
     }
     return params
   }
