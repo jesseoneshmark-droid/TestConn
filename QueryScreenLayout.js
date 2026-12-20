@@ -88,7 +88,6 @@ import GeoLocationKPIColorPickerValues from './GeoLocationKPIColorPickerValues'
 import { REFRESH_OPTIONS_5MIN } from '../../constantsRefreshOptions.js'
 import { getHashColor } from '../../Utils/ThematicColorUtils'
 import { dedupeLayoutNodeIds } from '../../Utils/CompareLayouts.js'
-<<<<<<< HEAD
 import { getVoiceKpis } from '../../Utils/VoiceKpiUtils'
 import {
   MAP_TABSET_ID,
@@ -98,8 +97,6 @@ import {
 } from './chartMapLayoutMigration'
 import * as Popover from '../ui/Popover'
 import { DropdownButton } from '../ui/DropdownButton'
-=======
->>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
 import { DatePicker } from 'antd'
 import { Input } from 'components/ui/Input'
 import { Label } from 'components/ui/Label'
@@ -1103,12 +1100,8 @@ clearHexIds = () => {
   }
 
   /***model for report */
-<<<<<<< HEAD
- setLayoutModel = (layoutModel) => {
-   const model = migrateChartMapModel(layoutModel)
-=======
-  setLayoutModel = (model) => {
->>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
+  setLayoutModel = (layoutModel) => {
+    const model = migrateChartMapModel(layoutModel)
     model.setOnAllowDrop(this.allowDrop)
     const region = window.sessionStorage.getItem('region') || ''
     const isDmcRegion = region_config[region]?.isDmcRegion === true
@@ -1120,13 +1113,8 @@ clearHexIds = () => {
     }
     // Apply DMC region layout filter
     const filteredModel = this.applyDmcLayoutFilter(model)
-<<<<<<< HEAD
     const finalModel = this.removeLeftMapTabByVendor(filteredModel)
     this.setState({ model: finalModel, needsSelectConfigure: isDmcRegion }, () => {
-=======
-    // Use callback to apply selectTab after model is rendered
-    this.setState({ model: filteredModel, needsSelectConfigure: isDmcRegion }, () => {
->>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
       if (this.state.needsSelectConfigure) {
         this.state.model.doAction(Actions.selectTab('configure'))
         this.setState({ needsSelectConfigure: false })
@@ -1417,13 +1405,8 @@ clearHexIds = () => {
         const prevVendor = region_config[prevProps.region]?.vendor ?? prevProps.vendor
         const nextVendor = region_config[this.props.region]?.vendor ?? this.props.vendor
         const vendorChanged = prevVendor !== nextVendor
-<<<<<<< HEAD
-         const catalogChanged = vendorChanged || !sameRegionType
+        const catalogChanged = vendorChanged || !sameRegionType
         const preservedColumns = catalogChanged
-=======
-        // Same vendor => same column catalog, so keep the user's/view's selected columns
-        const preservedColumns = vendorChanged
->>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
           ? []
           : [
               ...(this.state.additionalColumns?.length > 0
@@ -1447,13 +1430,8 @@ clearHexIds = () => {
           ecdsCharts: defaultECDSCharts,
           mniCharts: defaultMNICharts,
           chartType: [],
-<<<<<<< HEAD
          // Only clear column-related state when the column catalog actually changes
         ...(catalogChanged && {
-=======
-         // Only clear column-related state when the vendor (and thus column catalog) changes
-        ...(vendorChanged && {
->>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
           additionalColumns: [],
           additionalColumnsOptions: [],
           totalCount: 0,
@@ -1508,11 +1486,7 @@ clearHexIds = () => {
               (col) => !mandatoryColumns.includes(col) && additionalColumnsOptions.includes(col)
             )
             this.setState({ additionalColumnsOptions: additionalColumnsOptions })
-<<<<<<< HEAD
             if (!catalogChanged && keptColumns.length > 0) {
-=======
-            if (!vendorChanged && keptColumns.length > 0) {
->>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
               // Only push an update if filtering (e.g. DMC-blocked columns) actually changed the list,
               // since handleAdditionalColumnsChange also resets the view's saved grid column state.
               const filteredKept = this.filterDmcAdditionalColumns(keptColumns)

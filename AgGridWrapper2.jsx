@@ -2671,7 +2671,6 @@ useEffect(() => {
                 await fetchKpiTrendData(params?.node?.data, params?.column?.colId, API_Config[parentProps.vendor].kpiTrendChartUrlDMC)
               }
               else{
-<<<<<<< HEAD
               await fetchKpiTrendData(
                 params?.node?.data,
                 params?.column?.colId,
@@ -2679,11 +2678,6 @@ useEffect(() => {
               )
             }
           }
-=======
-              await fetchKpiTrendData(params?.node?.data, params?.column?.colId, API_Config[parentProps.vendor].kpiTrendChartUrl)
-              }
-            }
->>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
           })
         }
       }

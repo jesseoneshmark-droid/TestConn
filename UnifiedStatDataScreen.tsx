@@ -101,7 +101,6 @@ function iconFactory(node: TabNode) {
   return null
 }
 
-<<<<<<< HEAD
 // Legacy Statistics layouts reference old tab components, so only new-screen views restore their layout
 const createModel = (view?: StatView) => {
   const layout = view?.layout
@@ -129,8 +128,6 @@ const createModel = (view?: StatView) => {
   return Model.fromJson(json)
 }
 
-=======
->>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
 const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
   region,
   vendor,
@@ -152,13 +149,8 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
   const location = useLocation()
   const incomingNavProcessedRef = useRef(false)
   const lastIncomingNavSignatureRef = useRef('')
-<<<<<<< HEAD
   const layoutRef = useRef<any>(null)
   const [model, setModel] = useState(() => createModel(currentView?.view))
-=======
-  const layoutRef = useRef<Layout>(null)
-  const [model, setModel] = useState(() => Model.fromJson(json))
->>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
   const [isMaximized, setIsMaximized] = useState(false)
   const [maximizedIndex, setMaximizedIndex] = useState(0)
   
@@ -682,46 +674,6 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
             </ErrorBoundary>
           )
 
-<<<<<<< HEAD
-=======
-        case 'chart_config':
-          return (
-            <ErrorBoundary FallbackComponent={ErrorFallback} onReset={resetUserView}>
-              <ChartConfigUnified
-                key={`chart-config-${region}`}
-                selectedKPIOptions={latestValuesRef.current.filterState['4G'].clientSelectedKPIs}
-                selectedKPIOptions5G={latestValuesRef.current.filterState['5G'].clientSelectedKPIs}
-                onChangeKPI={(kpis) => {
-                  // Update 4G chart KPIs in filter state using latest values
-                  const currentFilterState = latestValuesRef.current.filterState
-                  updateFilterState({
-                    ...currentFilterState,
-                    '4G': { ...currentFilterState['4G'], selectedChartKPIs: kpis }
-                  })
-                  // Immediately update view to ensure synchronization
-                  updateView('selectedChartKPIs4G', kpis)
-                }}
-                onChangeKPI5G={(kpis) => {
-                  // Update 5G chart KPIs in filter state using latest values
-                  const currentFilterState = latestValuesRef.current.filterState
-                  updateFilterState({
-                    ...currentFilterState,
-                    '5G': { ...currentFilterState['5G'], selectedChartKPIs: kpis }
-                  })
-                  // Immediately update view to ensure synchronization
-                  updateView('selectedChartKPIs5G', kpis)
-                }}
-                selectedChartKPIs={latestValuesRef.current.filterState['4G'].selectedChartKPIs}
-                selectedChartKPIs5G={latestValuesRef.current.filterState['5G'].selectedChartKPIs}
-                updateView={updateView}
-                chartType={currentView.view.chartType ?? 'allKpis'}
-                showChartWarning={false}
-                onApplySelection={handleChartConfigApplySelection}
-              />
-            </ErrorBoundary>
-          )
-
->>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
         case 'userviews':
           return (
             <ErrorBoundary FallbackComponent={ErrorFallback} onReset={resetUserView}>
@@ -960,33 +912,19 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
         }
         handleColumnsChange={(kpis) => {
           if (selectedKpiTechnology === '4G') {
-<<<<<<< HEAD
             updateFilterState((prev) => ({
               ...prev,
               '4G': { ...prev['4G'], clientSelectedKPIs: kpis, selectedChartKPIs: kpis }
             }))
-=======
-            updateFilterState({
-              ...latestValuesRef.current.filterState,
-              '4G': { ...latestValuesRef.current.filterState['4G'], clientSelectedKPIs: kpis }
-            })
->>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
             // Update view to persist changes
             updateView('isNewStatisticsBeta', true)
             updateView('clientSelectedKPIs4G', kpis)
             updateView('selectedChartKPIs4G', kpis)
           } else {
-<<<<<<< HEAD
             updateFilterState((prev) => ({
               ...prev,
               '5G': { ...prev['5G'], clientSelectedKPIs: kpis, selectedChartKPIs: kpis }
             }))
-=======
-            updateFilterState({
-              ...latestValuesRef.current.filterState,
-              '5G': { ...latestValuesRef.current.filterState['5G'], clientSelectedKPIs: kpis }
-            })
->>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
             // Update view to persist changes
             updateView('isNewStatisticsBeta', true)
             updateView('clientSelectedKPIs5G', kpis )
