@@ -1,4 +1,4 @@
-import React, { useRef, useState, useCallback, useEffect } from 'react'
+import React, { useRef, useState, useCallback, useEffect, useMemo } from 'react'
 import PropTypes from 'prop-types'
 import { AgGridReact } from 'ag-grid-react'
 import { withRouter } from 'react-router-dom'
@@ -57,7 +57,7 @@ import { HeaderHeightDialog } from './HeaderHeightDialog'
 import { getDataRoleRoutes } from './UserDataRoleUtil'
 import { region_config } from 'config/RegionConfig'
 import { Actions } from 'flexlayout-react'
-import PRBChartModal, { normalizePRBChartData } from './PRBChartModal'
+import PRBChartModal from './PRBChartModal'
 import AddNotesModal from './AddNotesModal'
 import KPITrendChart from './KPITrendChart'
 import { ssl } from 'config/Config'
@@ -74,6 +74,7 @@ import NgapIdRegistry from './NgapIdRegistry'
 import { applyNgapIdFilter } from './useNgapFiltering'
 import { toast } from 'react-toastify'
 import { getUniqueExportParams } from './agGridExportUtils'
+import { usesStableColumnStyles, decorateColumnDefs, gridStyleScope, buildHeaderCss, registerLiveViewGrid } from './ViewGridPersistence'
 
 const isFwaDrillDownKpi = (colId) => typeof colId === 'string' && colId.toUpperCase().includes('FWA')
 
@@ -175,6 +176,8 @@ const chartThemeOverrides = {
  */
 // Header settings for grids without a user view, kept per grid so they survive remounts
 const localHeaderSettings = new Map()
+const EMPTY_COLUMN_DEFS = []
+let nextViewGridStyleScope = 0
 
 const migrateToColumnStyles = (view, gridName) => {
   const existing = view?.columnStyles?.[gridName]
@@ -213,6 +216,14 @@ const resolveGridColumnStyles = (view, gridName, isSyncEnabled) => {
     return migrateToColumnStyles(view, 'alarmCarrier')
   }
   return migrateToColumnStyles(view, gridName)
+}
+
+// Test hook: exposes grid APIs to Cypress (window.__agGridApis[gridName]) so e2e specs can
+// assert persisted column/filter/sort state. No-op outside Cypress.
+const registerGridApiForE2E = (gridName, api) => {
+  if (typeof window === 'undefined' || !window.Cypress || !gridName || !api) return
+  window.__agGridApis = window.__agGridApis || {}
+  window.__agGridApis[gridName] = api
 }
 
 function AgGridWrapper(props) {
@@ -633,14 +644,40 @@ useEffect(() => {
     if (columnsToAutoSize.length > 0) {
       api.autoSizeColumns(columnsToAutoSize)
     }
-  }, [
-    screenFlag,
-    props.gridName,
-    props.groupByCellName,
-    props.skipUngroupOnGroupByCellNameUncheck,
-    params,
-    parentProps?.currentView?.viewname
-  ])
+
+    api.expandAll()
+  } else {
+    if (props.skipUngroupOnGroupByCellNameUncheck) return
+    if (!wasGroupByCellNameChecked) return
+
+    api.applyColumnState({
+      defaultState: {
+        rowGroup: false,
+        rowGroupIndex: null,
+        sort: null
+      }
+    })
+
+    if (groupedColumnsToUnhide.length > 0) {
+      api.applyColumnState({
+        state: groupedColumnsToUnhide.map((column) => ({
+          colId: column.colId,
+          hide: false,
+          rowGroup: false,
+          rowGroupIndex: null,
+          sort: null
+        }))
+      })
+    }
+  }
+
+}, [
+  screenFlag,
+  props.gridName,
+  props.groupByCellName,
+  props.skipUngroupOnGroupByCellNameUncheck,
+  params,
+])
 
   useEffect(() => {
     screenFlag === gotoConstants.MAP && setMapAlarmFilter()
@@ -717,11 +754,44 @@ useEffect(() => {
     props.columnDefs?.length > 0 ? props.columnDefs : props.columns?.length > 0 ? columnDefs : []
   )
 
+  const stableStyles = usesStableColumnStyles(props.gridName)
+  const activeThematicColumnRef = useRef(null)
+  const stableStylesRef = useRef(columnStylesData)
+  stableStylesRef.current = columnStylesData
+  // React 17 compatible per-instance CSS scope (useId requires React 18).
+  const styleScopeRef = useRef(null)
+  if (styleScopeRef.current === null) styleScopeRef.current = gridStyleScope(++nextViewGridStyleScope)
+  const styleScope = styleScopeRef.current
+  const baseColumnDefs = props.columnDefs?.length > 0 ? props.columnDefs : props.columns?.length > 0 ? columnDefs : EMPTY_COLUMN_DEFS
+  const styledColumnDefs = useMemo(
+    () => stableStyles ? decorateColumnDefs(baseColumnDefs, () => stableStylesRef.current, () => activeThematicColumnRef.current) : baseColumnDefs,
+    [stableStyles, baseColumnDefs]
+  )
+  const headerStyles = stableStyles && Object.keys(thematicColumns).length > 0
+    ? Object.fromEntries(Object.entries(columnStylesData || {}).filter(([id]) => !thematicColumns[id]))
+    : columnStylesData
+  const headerCss = stableStyles ? buildHeaderCss(baseColumnDefs, headerStyles, styleScope) : ''
+  const viewGridHostRef = useRef(null)
+  const snapshotView = parentProps?.currentView || props.currentView
+  const snapshotReadRef = useRef(null)
+  snapshotReadRef.current = () => {
+    const api = params?.api
+    const guard = props?.restoreGuardRef || parentProps?.restoreGuardRef
+    // Never overwrite a saved configuration with an uninitialized or restoring grid.
+    if (!isFirstRendered || props.loading || guard?.current || isRestoringColumnState.current || isApplyingGridStateRef.current) return null
+    if (!api || api.isDestroyed?.() || !viewGridHostRef.current?.getClientRects().length) return null
+    return api
+  }
+  useEffect(() => registerLiveViewGrid(props.gridName, snapshotView, () => snapshotReadRef.current?.()), [
+    props.gridName, params?.api, snapshotView?.viewname, snapshotView?.viewName, snapshotView?.username,
+    snapshotView?.userName, snapshotView?.region, snapshotView?.technology, snapshotView?.vendor, Boolean(snapshotView?.view)
+  ])
+
   const [columnDefObj, setColumnDefObj] = useState([])
   const thematicMapRef = useRef({})
 
   useEffect(() => {
-    if (props?.rowData?.length > 0) {
+    if (stableStyles || props?.rowData?.length > 0) {
       if (activeThematicColumnRef.current) {
         const filteredStylesData = { ...columnStylesData }
         delete filteredStylesData[activeThematicColumnRef.current]
@@ -740,7 +810,7 @@ useEffect(() => {
         invokeColor(params, columnStylesData, columnDefObj)
       }
     }
-  }, [props.rowData, columnStylesData, params?.api])
+  }, [props.rowData, columnStylesData, params?.api, stableStyles])
 
   const isSyncEnabled = props?.isTableSyncEnabled ?? parentProps?.isTableSyncEnabled ?? true
 
@@ -770,19 +840,69 @@ useEffect(() => {
     areColorMapsEqual
   ])
 
+  const previousColorRegionRef = useRef(parentProps?.region)
   useEffect(() => {
+    if (previousColorRegionRef.current === parentProps?.region) return
+    previousColorRegionRef.current = parentProps?.region
     setColumnStylesData({})
     setThematicColumns({})
     activeThematicColumnRef.current = null
     props.onThematicColorUpdate?.({})
   }, [parentProps?.region])
 
+  const isUpdatingStyledDefsRef = useRef(false)
   const invokeColor = (params, stylesObj, colDef = {}) => {
+    const api = params?.api || gridRef?.current?.api
+    if (!api || api.isDestroyed?.()) return
+    params = { ...params, api }
+    // Use live definitions rather than the snapshot captured on first render.
+    if (colDef?.length > 0 || columnDefObj.length > 0) {
+      const liveDefs = api.getColumnDefs()
+      if (Array.isArray(liveDefs) && liveDefs.length > 0) {
+        colDef = liveDefs.map((def) => ({ ...def }))
+      }
+    }
     // stylesObj (columnStylesData) is the single source of truth for column styles.
     // Shape: { [columnId]: { backgroundColor, textColor } }
     const effectiveStyles = !stylesObj || Array.isArray(stylesObj) ? {} : stylesObj
     // Flat maps are derived for Redux (ColorPicker / SaveView2) and the cell renderers.
     const { colorData: effectiveColors, textColorData: effectiveTextColors } = splitColumnStyles(effectiveStyles)
+    if (stableStyles) {
+      stableStylesRef.current = effectiveStyles
+      // Map KPI overlays consume the row-level custom color maps. Keep those maps in sync
+      // without touching unrelated row properties or rewriting the column definitions.
+      if (['mapGrid', 'alarmCarrier', 'queryGrid'].includes(props.gridName)) {
+        api.forEachNode?.((node) => {
+          if (!node.data) return
+          const preserveOtherQueryColors = props.gridName === 'queryGrid'
+          const nextColors = {
+            ...(preserveOtherQueryColors && Object.keys(effectiveColors).length ? node.data.columnStylingCustom : {}),
+            ...effectiveColors
+          }
+          const nextText = {
+            ...(preserveOtherQueryColors && Object.keys(effectiveTextColors).length ? node.data.columnStylingCustomText : {}),
+            ...effectiveTextColors
+          }
+          const thematic = activeThematicColumnRef.current
+          if (thematic) {
+            if (node.data.columnStylingCustom?.[thematic] != null) nextColors[thematic] = node.data.columnStylingCustom[thematic]
+            if (node.data.columnStylingCustomText?.[thematic] != null) nextText[thematic] = node.data.columnStylingCustomText[thematic]
+          }
+          if (!_.isEqual(node.data.columnStylingCustom || {}, nextColors) || !_.isEqual(node.data.columnStylingCustomText || {}, nextText)) {
+            node.setData({ ...node.data, columnStylingCustom: nextColors, columnStylingCustomText: nextText })
+          }
+        })
+      }
+      if (!areColorMapsEqual(columnColors?.[props.gridName], effectiveColors)) {
+        dispatch(setGridColor({ gridName: props.gridName, colors: effectiveColors }))
+      }
+      if (!areColorMapsEqual(textColors?.[props.gridName], effectiveTextColors)) {
+        dispatch(setGridTextColor({ gridName: props.gridName, colors: effectiveTextColors }))
+      }
+      api.refreshCells?.({ force: true })
+      api.refreshHeader?.()
+      return
+    }
     const normalizeKey = (value) =>
       (value || '')
         .toString()
@@ -808,6 +928,19 @@ useEffect(() => {
       const normalizedField = normalizeKey(field)
       if (normalizedSource.has(normalizedField)) return normalizedSource.get(normalizedField)
       return undefined
+    }
+
+    const updateStyledColumnDefs = (columnDefs) => {
+      const columnState = params.api.getColumnState()
+      const filterModel = params.api.getFilterModel()
+      isUpdatingStyledDefsRef.current = true
+      try {
+        params.api.updateGridOptions({ columnDefs })
+        params.api.applyColumnState({ state: columnState, applyOrder: true })
+        params.api.setFilterModel(filterModel)
+      } finally {
+        isUpdatingStyledDefsRef.current = false
+      }
     }
 
     if (colDef.length > 0) {
@@ -855,7 +988,7 @@ useEffect(() => {
         dispatch(setTextColors(nextGridTextColors))
       }
       setColumnDefObj(colDef)
-      params.api.updateGridOptions('columnDefs', colDef)
+      updateStyledColumnDefs(colDef)
       params.api.redrawRows(params)
     } else if (columnDefObj.length > 0) {
       columnDefObj.map((item) => {
@@ -901,7 +1034,7 @@ useEffect(() => {
         dispatch(setTextColors(nextGridTextColors))
       }
       setColumnDefObj(columnDefObj)
-      params.api.updateGridOptions('columnDefs', columnDefObj)
+      updateStyledColumnDefs(columnDefObj)
       params.api.redrawRows(params)
     } else {
       // Synced Home/Map grids must show exactly the current colors, so previously applied ones are dropped.
@@ -1047,8 +1180,6 @@ useEffect(() => {
       toast.error(response?.message || 'Error saving notes')
     }
   }
-
-  const activeThematicColumnRef = useRef(null)
 
   const processThematicNodes = useCallback(
     (gridApi, { clearColumn = null, applyColumn = null, updateRefs = true } = {}) => {
@@ -1288,6 +1419,11 @@ useEffect(() => {
     },
     [params, thematicColumns, processThematicNodes, handleApplyThematic, columnStylesData, props, parentProps]
   )
+
+  if (typeof window !== 'undefined' && window.Cypress) {
+    window.__agGridSetColumnColors ??= {}
+    window.__agGridSetColumnColors[props.gridName] = (columnId, color) => handleColorApply(columnId, color, false)
+  }
 
   const handleColorApplyForText = (columnId, color) => {
     const currentStyles = Array.isArray(columnStylesData) ? {} : columnStylesData
@@ -2535,6 +2671,7 @@ useEffect(() => {
                 await fetchKpiTrendData(params?.node?.data, params?.column?.colId, API_Config[parentProps.vendor].kpiTrendChartUrlDMC)
               }
               else{
+<<<<<<< HEAD
               await fetchKpiTrendData(
                 params?.node?.data,
                 params?.column?.colId,
@@ -2542,6 +2679,11 @@ useEffect(() => {
               )
             }
           }
+=======
+              await fetchKpiTrendData(params?.node?.data, params?.column?.colId, API_Config[parentProps.vendor].kpiTrendChartUrl)
+              }
+            }
+>>>>>>> 17af7e65c (NTSWAI-70835 KPI & FWA KPI routing to statistics screen and bug fixes)
           })
         }
       }
@@ -3659,8 +3801,9 @@ useEffect(() => {
       setColumnDefObj(params.api.getColumnDefs())
     }
     const styles = resolveGridColumnStyles(parentProps?.currentView?.view, props.gridName, isSyncEnabled)
-    if (Object.keys(styles).length > 0 && props?.rowData?.length > 0) {
+    if (Object.keys(styles).length > 0) {
       setColumnStylesData(styles)
+      invokeColor(params, styles, params.api.getColumnDefs())
     }
     autoSizeColumns(params)
 
@@ -3686,6 +3829,7 @@ useEffect(() => {
   }
 
   const saveFilterModel = (params) => {
+    if (isUpdatingStyledDefsRef.current) return
     const restoreGuardRef = props?.restoreGuardRef || parentProps?.restoreGuardRef
     props?.filterOptionsRefresh && props?.filterOptionsRefresh(params)
     if (restoreGuardRef?.current) {
@@ -3991,6 +4135,7 @@ useEffect(() => {
 
   saveFilterModelRef.current = saveFilterModel
   const restoreColumnstate = (params) => {
+    if (isUpdatingStyledDefsRef.current) return
     // Skip restoration while the user is actively interacting with columns or synced state is being applied.
     // A pending debounced save means the current grid state is ahead of what's persisted;
     if (isUserInteractingRef.current || isApplyingGridStateRef.current) return
@@ -4000,16 +4145,27 @@ useEffect(() => {
       const savedFilterModel = userViewData?.filterOptions
       const savedSortModel = userViewData?.sortModel
       const isInitialRestore = !hasRestoredInitialState.current
+      const hasSavedColumnState = Array.isArray(savedColumnState) && savedColumnState.length > 0
+      const hasSavedFilterModel = savedFilterModel && Object.keys(savedFilterModel).length > 0
       let savedHeaderHeight = userViewData?.headerHeight
       if (typeof savedHeaderHeight === 'string') {
         savedHeaderHeight = Number(savedHeaderHeight.replace('px', ''))
       }
 
-      // Prevent any filter/column events from writing stale state back while we restore.
-      isRestoringColumnState.current = true
-      isApplyingGridStateRef.current = true
+      const currentGridColIds = new Set(params.api.getColumnState().map((c) => c.colId))
+      const savedStateForCurrentColumns =
+        !isInitialRestore && Array.isArray(savedColumnState)
+          ? savedColumnState.filter((c) => currentGridColIds.has(c.colId))
+          : []
+      const shouldGuardSaves = isInitialRestore || hasSavedColumnState || hasSavedFilterModel
 
-      if (isInitialRestore && savedFilterModel && Object.keys(savedFilterModel).length > 0) {
+      // Prevent any filter/column events from writing stale state back while we restore.
+      if (shouldGuardSaves) {
+        isRestoringColumnState.current = true
+        isApplyingGridStateRef.current = true
+      }
+
+      if (hasSavedFilterModel) {
         const value = Object.values(savedFilterModel)[0]
         isRestoringColumnState.current = true
         if (value?.filterType === 'multi') {
@@ -4024,10 +4180,8 @@ useEffect(() => {
       // ─── Column-state restoration ─────────────────────────────────────────────
       if (savedColumnState !== undefined && savedColumnState.length > 0) {
         if (hasRestoredInitialState.current) {
-          const currentColIds = new Set(params.api.getColumnState().map((c) => c.colId))
-          const newColState = savedColumnState.filter((c) => !currentColIds.has(c.colId))
-          if (newColState.length > 0) {
-            params.api.applyColumnState({ state: newColState })
+          if (savedStateForCurrentColumns.length > 0) {
+            params.api.applyColumnState({ state: savedStateForCurrentColumns, applyOrder: true })
           }
         } else {
           // Initial restoration — apply the complete saved column state.
@@ -4077,14 +4231,15 @@ useEffect(() => {
       }
 
       // Clear the guards after AG Grid has finished processing column/filter events.
-      const hasSavedColumnState = Array.isArray(savedColumnState) && savedColumnState.length > 0
-      setTimeout(
-        () => {
-          isRestoringColumnState.current = false
-          isApplyingGridStateRef.current = false
-        },
-        hasSavedColumnState ? 600 : 250
-      )
+      if (shouldGuardSaves) {
+        setTimeout(
+          () => {
+            isRestoringColumnState.current = false
+            isApplyingGridStateRef.current = false
+          },
+          isInitialRestore ? (hasSavedColumnState ? 600 : 250) : 0
+        )
+      }
 
       if (isInitialRestore) {
         const sortModelToApply =
@@ -4162,12 +4317,14 @@ useEffect(() => {
   const { defaultExportParams, defaultCsvExportParams, defaultExcelExportParams, ...agGridProps } = props
   return (
     <div
+      ref={viewGridHostRef}
       id={parentProps?.viewComponentName}
       style={{ width: '100%', height: '100%' }}
-      className={`${props.className ?? ''} ${
+      className={`${props.className ?? ''} ${stableStyles ? styleScope : ''} ${
         textAlignment === 'vertical' && screenFlag !== gotoConstants.AUTORCAGRID ? 'verticalHeader' : ''
       }`.trim()}
     >
+      {headerCss && <style>{headerCss}</style>}
       {props.showQuickFilter && (
         <div className='example-header' style={{ display: 'flex' }}>
           <span>Quick Filter: </span>
@@ -4260,7 +4417,7 @@ useEffect(() => {
         defaultColDef={defaultColDef}
         loading={props.loading}
         headerHeight={effectiveHeaderHeight}
-        columnDefs={props.columnDefs?.length > 0 ? props.columnDefs : props.columns?.length > 0 ? columnDefs : []}
+        columnDefs={styledColumnDefs}
         rowData={rowData}
         overlayNoRowsTemplate={
           gridMessage ? `<span style="color:'#000000'; font-size:14px;">${gridMessage}</span>` : undefined
@@ -4301,7 +4458,11 @@ useEffect(() => {
           props?.onSortChanged?.(params)
           saveFilterModel(params)
         }}
-        onGridReady={props?.onGridReady}
+        onGridReady={(params) => {
+          registerGridApiForE2E(props.gridName, params?.api)
+          setParams(params)
+          return props?.onGridReady?.(params)
+        }}
         onFirstDataRendered={props?.onFirstDataRendered ?? onFirstDataRendered}
         onColumnVisible={(params) => {
           props?.onColumnVisible?.(params)
