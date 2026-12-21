@@ -17,6 +17,10 @@ import type { StatView } from './UnifiedStatDataScreen'
 import { useDispatch } from 'react-redux'
 import { useLocation } from 'react-router-dom'
 import { SETSTATMAXRECORDS } from 'store/actions/ActionTypes'
+import { API_Config } from 'config/APIConfig'
+import { fetchMarketData } from '../../api/actions'
+
+type MarketOption = { id: number; value: number; label: string }
 
 const { RangePicker } = DatePicker
 
@@ -303,6 +307,8 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
   // Local validation messages for immediate feedback
   const [local4GValidation, setLocal4GValidation] = useState('')
   const [local5GValidation, setLocal5GValidation] = useState('')
+  const [marketOptions4G, setMarketOptions4G] = useState<MarketOption[]>([])
+  const [marketOptions5G, setMarketOptions5G] = useState<MarketOption[]>([])
 
   // State tracking for default markets auto-population
   const [prevDefaultMarkets, setPreviousDefaultMarkets] = useState(selectedDefaultMarkets)
@@ -623,15 +629,23 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
     if (region !== prevRegion && region) {
       setPrevRegion(region)
       // Skip initial mount so a loaded view's carrier keys are preserved
-      if (prevRegion && (filterState['4G'].mktEnbSectorCarrier || filterState['5G'].mktGnbDUSectorCarrier)) {
+      if (
+        prevRegion &&
+        (filterState['4G'].mktEnbSectorCarrier ||
+          filterState['5G'].mktGnbDUSectorCarrier ||
+          (filterState['4G'].selectedMarkets?.length ?? 0) > 0 ||
+          (filterState['5G'].selectedMarkets?.length ?? 0) > 0)
+      ) {
         onFilterChange({
           ...filterState,
-          '4G': { ...filterState['4G'], mktEnbSectorCarrier: '' },
-          '5G': { ...filterState['5G'], mktGnbDUSectorCarrier: '' }
+          '4G': { ...filterState['4G'], mktEnbSectorCarrier: '', selectedMarkets: [] },
+          '5G': { ...filterState['5G'], mktGnbDUSectorCarrier: '', selectedMarkets: [] }
         })
         if (updateView) {
           updateView('setMktEnbSectorCarrier', '')
           updateView('setMktGnbDUSectorCarrier', '')
+          updateView('selectedMarkets4G', [])
+          updateView('selectedMarkets5G', [])
         }
       }
       if (shouldDefaultMarketBeSet) {
@@ -743,7 +757,7 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
     updateView('isNewStatisticsBeta', true)
   }, [updateView, currentView?.view?.isNewStatisticsBeta, filterState])
 
-  const update4GFilter = useCallback((key: keyof UnifiedFilterState['4G'], value: string | string[]) => {
+  const update4GFilter = useCallback((key: keyof UnifiedFilterState['4G'], value: string | string[] | number[]) => {
     const newFilters = {
       ...filterState,
       '4G': { ...filterState['4G'], [key]: value }
@@ -762,11 +776,13 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
         updateView('clientSelectedKPIs4G', value)
       } else if (key === 'selectedChartKPIs' && Array.isArray(value)) {
         updateView('selectedChartKPIs4G', value)
+      } else if (key === 'selectedMarkets' && Array.isArray(value)) {
+        updateView('selectedMarkets4G', value as number[])
       }
     }
   }, [filterState, onFilterChange, updateView, markAsUnifiedView])
 
-  const update5GFilter = useCallback((key: keyof UnifiedFilterState['5G'], value: string | string[]) => {
+  const update5GFilter = useCallback((key: keyof UnifiedFilterState['5G'], value: string | string[] | number[]) => {
     const newFilters = {
       ...filterState,
       '5G': { ...filterState['5G'], [key]: value }
@@ -785,6 +801,8 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
         updateView('clientSelectedKPIs5G', value)
       } else if (key === 'selectedChartKPIs' && Array.isArray(value)) {
         updateView('selectedChartKPIs5G', value)
+      } else if (key === 'selectedMarkets' && Array.isArray(value)) {
+        updateView('selectedMarkets5G', value as number[])
       }
     }
   }, [filterState, onFilterChange, updateView, markAsUnifiedView])
@@ -830,7 +848,20 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
 
   // Update parent state on blur to trigger validation
   const handle4GInputBlur = useCallback(() => {
-    update4GFilter('mktEnbSectorCarrier', local4GInput)
+    const nextFilterState = {
+      ...filterState,
+      '4G': {
+        ...filterState['4G'],
+        mktEnbSectorCarrier: local4GInput,
+        selectedMarkets: local4GInput.trim() !== '' ? [] : filterState['4G'].selectedMarkets
+      }
+    }
+    onFilterChange(nextFilterState)
+    if (updateView) {
+      markAsUnifiedView()
+      updateView('setMktEnbSectorCarrier', local4GInput)
+      if (local4GInput.trim() !== '') updateView('selectedMarkets4G', [])
+    }
     // Re-validate including KPI check
     if (local4GInput === '') {
       setLocal4GValidation('')
@@ -844,10 +875,23 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
         setLocal4GValidation('')
       }
     }
-  }, [update4GFilter, local4GInput, validatePatternOnChange, filterState])
+  }, [local4GInput, validatePatternOnChange, filterState, onFilterChange, updateView, markAsUnifiedView])
 
   const handle5GInputBlur = useCallback(() => {
-    update5GFilter('mktGnbDUSectorCarrier', local5GInput)
+    const nextFilterState = {
+      ...filterState,
+      '5G': {
+        ...filterState['5G'],
+        mktGnbDUSectorCarrier: local5GInput,
+        selectedMarkets: local5GInput.trim() !== '' ? [] : filterState['5G'].selectedMarkets
+      }
+    }
+    onFilterChange(nextFilterState)
+    if (updateView) {
+      markAsUnifiedView()
+      updateView('setMktGnbDUSectorCarrier', local5GInput)
+      if (local5GInput.trim() !== '') updateView('selectedMarkets5G', [])
+    }
     // Re-validate including KPI check
     if (local5GInput === '') {
       setLocal5GValidation('')
@@ -861,7 +905,7 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
         setLocal5GValidation('')
       }
     }
-  }, [update5GFilter, local5GInput, validatePatternOnChange, filterState])
+  }, [local5GInput, validatePatternOnChange, filterState, onFilterChange, updateView, markAsUnifiedView])
 
   // Re-validate when KPIs change to update validation messages
   useEffect(() => {
@@ -891,6 +935,91 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
       }
     }
   }, [kpis5G, local5GInput, validatePatternOnChange])
+
+  const fetchMarketOptions = useCallback(async (technology: '4G' | '5G') => {
+    try {
+      const marketsUrl = API_Config[technology]?.marketsUrl
+      if (!marketsUrl) {
+        if (technology === '4G') setMarketOptions4G([])
+        else setMarketOptions5G([])
+        return
+      }
+      const response = await fetchMarketData({}, marketsUrl, '_' + technology)
+      const marketData = response?.[0]?.resultData?.[0] || null
+      const markets = marketData?.Market || marketData?.market || marketData?.markets || []
+      const options = Array.isArray(markets)
+        ? markets
+            .map((market: number | string) => ({
+              id: Number(market),
+              value: Number(market),
+              label: String(market)
+            }))
+            .filter((option: MarketOption) => !isNaN(option.value))
+            .sort((a: MarketOption, b: MarketOption) => a.value - b.value)
+        : []
+      if (technology === '4G') setMarketOptions4G(options)
+      else setMarketOptions5G(options)
+    } catch (error) {
+      if (technology === '4G') setMarketOptions4G([])
+      else setMarketOptions5G([])
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchMarketOptions('4G')
+    fetchMarketOptions('5G')
+  }, [fetchMarketOptions, region])
+
+  const getSelectedMarketOptions = (markets: number[] | undefined, options: MarketOption[]) => {
+    if (!markets || markets.length === 0) return []
+    return options.filter((option) => markets.includes(option.value))
+  }
+
+  const onChangeMarketDropdown = useCallback(
+    (technology: '4G' | '5G', selectedValues: { value: number }[]) => {
+      const markets = selectedValues.map((item) => Number(item.value)).filter((market) => !isNaN(market))
+      if (technology === '4G') {
+        const nextFilterState = {
+          ...filterState,
+          '4G': {
+            ...filterState['4G'],
+            selectedMarkets: markets,
+            mktEnbSectorCarrier: markets.length > 0 ? '' : filterState['4G'].mktEnbSectorCarrier
+          }
+        }
+        onFilterChange(nextFilterState)
+        if (markets.length > 0) {
+          setLocal4GInput('')
+          setLocal4GValidation('')
+        }
+        if (updateView) {
+          markAsUnifiedView()
+          updateView('selectedMarkets4G', markets)
+          if (markets.length > 0) updateView('setMktEnbSectorCarrier', '')
+        }
+      } else {
+        const nextFilterState = {
+          ...filterState,
+          '5G': {
+            ...filterState['5G'],
+            selectedMarkets: markets,
+            mktGnbDUSectorCarrier: markets.length > 0 ? '' : filterState['5G'].mktGnbDUSectorCarrier
+          }
+        }
+        onFilterChange(nextFilterState)
+        if (markets.length > 0) {
+          setLocal5GInput('')
+          setLocal5GValidation('')
+        }
+        if (updateView) {
+          markAsUnifiedView()
+          updateView('selectedMarkets5G', markets)
+          if (markets.length > 0) updateView('setMktGnbDUSectorCarrier', '')
+        }
+      }
+    },
+    [filterState, onFilterChange, updateView, markAsUnifiedView]
+  )
 
   const updateCommonFilter = useCallback((key: keyof UnifiedFilterState['common'], value: string | string[] | boolean | [string, string]) => {
     // console.log('updateCommonFilter called:', key, value, 'current state:', filterState.common[key])
@@ -1073,21 +1202,23 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
   const checkEnableGetData = useCallback(() => {
     const pattern4G = filterState['4G'].mktEnbSectorCarrier
     const pattern5G = filterState['5G'].mktGnbDUSectorCarrier
+    const markets4G = filterState['4G'].selectedMarkets ?? []
+    const markets5G = filterState['5G'].selectedMarkets ?? []
     const maxRecords = filterState.common.maxRecords
     const selectedKPIs4G = filterState['4G'].clientSelectedKPIs
     const selectedKPIs5G = filterState['5G'].clientSelectedKPIs
 
-    // Check if 4G is complete (both valid pattern and KPIs selected)
+    // Check if 4G is complete (markets or valid pattern, plus KPIs)
     let is4GComplete = false
-    if (pattern4G) {
-      const isPattern4GValid = validatePatternOnChange(pattern4G, '4G')
+    if (markets4G.length > 0 || pattern4G) {
+      const isPattern4GValid = markets4G.length > 0 || validatePatternOnChange(pattern4G, '4G')
       is4GComplete = isPattern4GValid && selectedKPIs4G.length > 0
     }
 
-    // Check if 5G is complete (both valid pattern and KPIs selected)  
+    // Check if 5G is complete (markets or valid pattern, plus KPIs)
     let is5GComplete = false
-    if (pattern5G) {
-      const isPattern5GValid = validatePatternOnChange(pattern5G, '5G')
+    if (markets5G.length > 0 || pattern5G) {
+      const isPattern5GValid = markets5G.length > 0 || validatePatternOnChange(pattern5G, '5G')
       is5GComplete = isPattern5GValid && selectedKPIs5G.length > 0
     }
 
@@ -1110,13 +1241,15 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
         mktEnbSectorCarrier: '',
         groupENBsBy: getDefaultEnbGroupBy('4G'),
         clientSelectedKPIs: filterState['4G'].clientSelectedKPIs, // Preserve KPI selections
-        selectedChartKPIs: filterState['4G'].selectedChartKPIs // Preserve chart KPI selections
+        selectedChartKPIs: filterState['4G'].selectedChartKPIs, // Preserve chart KPI selections
+        selectedMarkets: []
       },
       '5G': {
         mktGnbDUSectorCarrier: '',
         groupGNBsBy: getDefaultEnbGroupBy('5G'),
         clientSelectedKPIs: filterState['5G'].clientSelectedKPIs, // Preserve KPI selections
-        selectedChartKPIs: filterState['5G'].selectedChartKPIs // Preserve chart KPI selections
+        selectedChartKPIs: filterState['5G'].selectedChartKPIs, // Preserve chart KPI selections
+        selectedMarkets: []
       },
       common: {
         setSelectedGroupTimeBy: 'hour',
@@ -1130,6 +1263,10 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
       }
     }
     onFilterChange(clearedState)
+    if (updateView) {
+      updateView('selectedMarkets4G', [])
+      updateView('selectedMarkets5G', [])
+    }
     onClear()
   }
 
@@ -1196,6 +1333,21 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
           </div> */}
           <div className="space-y-4">
             <div>
+              <label className="block text-sm font-medium mb-2">4G Market</label>
+              <CheckboxMultiSelect
+                name="stat-markets-4g"
+                placeholder="4G Market"
+                options={marketOptions4G}
+                value={getSelectedMarketOptions(filterState['4G'].selectedMarkets, marketOptions4G)}
+                onChange={(values) => onChangeMarketDropdown('4G', values.map((item) => ({ value: Number(item.value) })))}
+                labelKey="label"
+                valueKey="value"
+                id="stat-markets-4g"
+                disabled={Boolean(local4GInput.trim() || filterState['4G'].mktEnbSectorCarrier.trim())}
+              />
+            </div>
+
+            <div>
               <label className="block text-sm font-medium mb-2">
                 Market.eNB.Sector.Carrier Pattern
               </label>
@@ -1205,6 +1357,7 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
                 value={local4GInput}
                 onChange={handle4GInputChange}
                 onBlur={handle4GInputBlur}
+                disabled={(filterState['4G'].selectedMarkets?.length ?? 0) > 0}
                 className={local4GValidation ? 'border-red-500' : ''}
               />
               {local4GValidation && (
@@ -1241,6 +1394,21 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
           </div> */}
           <div className="space-y-4">
             <div>
+              <label className="block text-sm font-medium mb-2">5G Market</label>
+              <CheckboxMultiSelect
+                name="stat-markets-5g"
+                placeholder="5G Market"
+                options={marketOptions5G}
+                value={getSelectedMarketOptions(filterState['5G'].selectedMarkets, marketOptions5G)}
+                onChange={(values) => onChangeMarketDropdown('5G', values.map((item) => ({ value: Number(item.value) })))}
+                labelKey="label"
+                valueKey="value"
+                id="stat-markets-5g"
+                disabled={Boolean(local5GInput.trim() || filterState['5G'].mktGnbDUSectorCarrier.trim())}
+              />
+            </div>
+
+            <div>
               <label className="block text-sm font-medium mb-2">
                 Market.gNB.DU.Sector.Carrier Pattern
               </label>
@@ -1250,6 +1418,7 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
                 value={local5GInput}
                 onChange={handle5GInputChange}
                 onBlur={handle5GInputBlur}
+                disabled={(filterState['5G'].selectedMarkets?.length ?? 0) > 0}
                 className={local5GValidation ? 'border-red-500' : ''}
               />
               {local5GValidation && (
