@@ -14,6 +14,12 @@ import { API_Config } from '../../config/APIConfig'
 import { getStartAndEndTime } from '../../Utils/CommonUtils'
 import '../../css/ToggleGroup.css'
 import {
+  calculateThresholdBreached,
+  getMarketTrendThresholds,
+  getThresholdConditions,
+  getThresholdForMarket
+} from './marketTrendThresholdService'
+import {
   ECDSDrillDownKPIMarketChart4G,
   MNIDrillDownKPIMarketChart4G,
   ECDSDrillDownKPIMarketChart5G,
@@ -102,7 +108,8 @@ const KPIChartJS = memo(function KPIChartJS({
   syncedXRange,
   onXRangeChange,
   registerChartRef,
-  onRequestResetAll
+  onRequestResetAll,
+  thresholds
 }) {
   const rawLineRef = useRef(null) // what react-chartjs-2 gives us
   const [chartInstance, setChartInstance] = useState(null) // actual Chart.js instance
@@ -224,6 +231,38 @@ const KPIChartJS = memo(function KPIChartJS({
       }
     })
 
+    const thresholdLines = markets.reduce((lines, market) => {
+      const threshold = getThresholdForMarket(thresholds, market)
+      getThresholdConditions(threshold).forEach(({ operator, value }) => {
+        if (value < min) min = value
+        if (value > max) max = value
+        lines.push({
+          market,
+          operator,
+          value,
+          breached: calculateThresholdBreached(rows, market, { operator, thresholdValue: value })
+        })
+      })
+      return lines
+    }, [])
+
+    thresholdLines.forEach((line) => {
+      datasets.push({
+        label: `${line.operator === 'LESS_THAN' ? 'Below' : 'Above'} threshold: ${line.market}`,
+        data: rows.map((row, index) => ({ x: index, y: line.value })),
+        borderColor: line.breached ? '#b00020' : '#303336',
+        backgroundColor: 'transparent',
+        borderWidth: 2,
+        borderDash: [8, 5],
+        pointRadius: 0,
+        pointHoverRadius: 0,
+        pointHitRadius: 0,
+        fill: false,
+        spanGaps: true,
+        isThresholdLine: true
+      })
+    })
+
     if (min === Infinity || max === -Infinity) {
       min = 0
       max = 1
@@ -252,8 +291,8 @@ const KPIChartJS = memo(function KPIChartJS({
       dynamicMax = max + pad
     }
 
-    return { labels, datasets, yMin: dynamicMin, yMax: dynamicMax }
-  }, [rows, chartConfig])
+    return { labels, datasets, thresholdLines, yMin: dynamicMin, yMax: dynamicMax }
+  }, [rows, chartConfig, thresholds])
 
   // Apply synced range whenever it changes
   useEffect(() => {
@@ -473,8 +512,8 @@ const KPIChartJS = memo(function KPIChartJS({
 
           // Loop through all datasets to find any that perfectly overlap at this point
           prepared.datasets.forEach((dataset) => {
-            // Skip hidden lines
-            if (dataset.hidden) return
+            // Skip hidden lines and threshold guides
+            if (dataset.hidden || dataset.isThresholdLine) return
 
             const pointYValue = dataset.data[dataIndex].y
 
@@ -646,12 +685,17 @@ function KPICharts(props) {
     buttonClicked,
     setButtonClicked,
     Zoom_TREND,
+    currentView,
     history,
     setChartFilterFlag
   } = props
   const [chartData, setChartData] = useState([])
   const [originalChartData, setOriginalChartData] = useState([])
   const [chartConfig, setChartConfig] = useState({})
+  const thresholdConfigs = useMemo(
+    () => getMarketTrendThresholds(currentView?.view?.marketTrendThresholds, { vendor, technology: network }),
+    [currentView?.view?.marketTrendThresholds, vendor, network]
+  )
   // const millisecondsCounter = useMemo(() => {
   //   if (refreshFormat === 'twomin') return 2 * 60 * 1000
   //   if (refreshFormat === '5min') return 5 * 60 * 1000
@@ -1164,10 +1208,6 @@ function KPICharts(props) {
           localStorage.setItem('chartGotoMarket', JSON.stringify({ mktEnbSectorCarrier }))
           carrierState = { mktEnbSectorCarrier }
         }
-        localStorage.removeItem('kpiQueryDrillDown')
-        localStorage.removeItem('kpiQueryDrillDownMkt')
-        localStorage.removeItem('chartGotoTimestamp')
-        localStorage.removeItem('KpiBundling')
       } else if (value === 'Map') {
         localStorage.setItem('chartGotoMarket', marketArray.join(','))
         localStorage.setItem('chartGotoNetwork', network)
@@ -1212,17 +1252,7 @@ function KPICharts(props) {
 
       localStorage.setItem('chartGotoNetwork', network)
       localStorage.setItem('dontLoadDefaultView', 'true')
-      const kpiName = String(kpi || '').replace(/^LM\s*/, '')
-      localStorage.setItem('kpiQueryDrillDownMkt', kpiName)
-      localStorage.removeItem('kpiQueryDrillDown')
-      if (rightClickData?.timestamp) {
-        localStorage.setItem('chartGotoTimestamp', String(rightClickData.timestamp))
-      } else {
-        localStorage.removeItem('chartGotoTimestamp')
-      }
-      if (screen === 'Statistics') {
-        localStorage.setItem('KpiBundling', kpiName)
-      }
+      localStorage.setItem('kpiQueryDrillDownMkt', kpi.replace(/^LM\s*/, ''))
 
       setContext(false)
       setShowContextMenuOption(false)
@@ -1232,13 +1262,13 @@ function KPICharts(props) {
         history?.push({
           pathname: `/${screen}`,
           state: {
-            ...(screen === 'Statistics' ? { ...carrierState, network, kpiBundling: kpiName } : {}),
+            ...(screen === 'Statistics' ? { ...carrierState, network } : {}),
             dontLoadDefaultView: true
           }
         })
       }, 1000)
     },
-    [network, history, rightClickData]
+    [network, history]
   )
 
   const renderMessage = useCallback((message) => {
@@ -1353,6 +1383,25 @@ function KPICharts(props) {
             chartData.map((eachKpi, index) => {
               const kpi = eachKpi.kpi
               const isBottom = index === chartData.length - 1
+              const localThresholds = thresholdConfigs
+                .filter((threshold) => threshold.kpiId === kpi)
+                .reduce((result, threshold) => {
+                  result[threshold.marketId] = threshold
+                  return result
+                }, {})
+              const apiThresholds = eachKpi.thresholds || eachKpi.thresholdMetadata || {}
+              const thresholds = { ...localThresholds, ...apiThresholds }
+              if (eachKpi.thresholdValue !== undefined) {
+                Object.keys(chartConfig).forEach((market) => {
+                  if (!thresholds[market]) {
+                    thresholds[market] = {
+                      value: eachKpi.thresholdValue,
+                      operator: eachKpi.thresholdOperator || 'GREATER_THAN',
+                      thresholdBreached: eachKpi.thresholdBreached
+                    }
+                  }
+                })
+              }
               return (
                 <KPIChartJS
                   key={kpi}
@@ -1367,6 +1416,7 @@ function KPICharts(props) {
                   onXRangeChange={onXRangeChange}
                   registerChartRef={registerChartRef}
                   onRequestResetAll={resetAllZoom}
+                  thresholds={thresholds}
                 />
               )
             })}
