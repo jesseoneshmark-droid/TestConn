@@ -33,13 +33,13 @@ export interface StatView {
   selectedChartKPIs?: string[]
   selectedChartKPIs4G?: string[]
   selectedChartKPIs5G?: string[]
-  selectedMarkets?: number[]
-  selectedMarkets4G?: number[]
-  selectedMarkets5G?: number[]
   setGroupENBsBy?: string
   setGroupGNBsBy?: string
   setMktEnbSectorCarrier?: string
   setMktGnbDUSectorCarrier?: string
+  selectedMarkets4G?: number[]
+  selectedMarkets5G?: number[]
+  selectedMarkets?: number[]
   setSelectedDays?: string[]
   setSelectedGroupTimeBy?: string
   setSelectedHours?: string[]
@@ -261,9 +261,28 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
     delay = 300000
   }
 
+  // Cumulative minutes added to startDate across auto-refresh ticks
+  const refreshOffsetMinutesRef = useRef(0)
+
+  useEffect(() => {
+    if (currentView.refresh === 'norefresh') {
+      refreshOffsetMinutesRef.current = 0
+    }
+  }, [currentView.refresh])
+
   useInterval(() => {
-    handleSubmit()
+    if (delay === null) return
+    refreshOffsetMinutesRef.current += delay / 60000
+    handleSubmit({ refreshOffsetMinutes: refreshOffsetMinutesRef.current })
   }, delay)
+
+  // Home chart Go To keys are consumed via route state here; leaving them would leak into Query/Map/GenericGraphing later
+  useEffect(() => {
+    window.localStorage.removeItem('chartGotoNetwork')
+    window.localStorage.removeItem('chartGotoMarket')
+    window.localStorage.removeItem('kpiQueryDrillDown')
+    window.localStorage.removeItem('kpiQueryDrillDownMkt')
+  }, [location.key])
 
   useEffect(() => {
     if (prevVendorRef.current !== vendor) {
@@ -277,17 +296,27 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
     }
   }, [vendor])
 
+  // Rebuild only on view switch; rebuilding on every layout update would reset tab state while editing
+  const appliedViewNameRef = useRef(currentView?.viewname)
+  useEffect(() => {
+    if (!isViewLoaded || currentView?.viewname === appliedViewNameRef.current) return
+    appliedViewNameRef.current = currentView?.viewname
+    setIsMaximized(false)
+    setMaximizedIndex(0)
+    setModel(createModel(currentView?.view))
+  }, [isViewLoaded, currentView?.viewname, currentView?.view?.layout])
+
   useEffect(() => {
     const hasRegionOrNetworkChanged = prevRegionRef.current !== region || prevTechnologyRef.current !== technology
     const isCurrentRegionMni = region.toUpperCase().endsWith('MNI')
     const wasPrevRegionMni = prevRegionRef.current.toUpperCase().endsWith('MNI')
 
     if (hasRegionOrNetworkChanged && vendor === 'MNI' && (!isCurrentRegionMni || (!wasPrevRegionMni && isCurrentRegionMni))) {
-      updateFilterState({
-        ...filterState,
-        '4G': { ...filterState['4G'], clientSelectedKPIs: [], selectedChartKPIs: [] },
-        '5G': { ...filterState['5G'], clientSelectedKPIs: [], selectedChartKPIs: [] }
-      })
+      updateFilterState((prev) => ({
+        ...prev,
+        '4G': { ...prev['4G'], clientSelectedKPIs: [], selectedChartKPIs: [] },
+        '5G': { ...prev['5G'], clientSelectedKPIs: [], selectedChartKPIs: [] }
+      }))
       updateView('clientSelectedKPIs4G', [])
       updateView('clientSelectedKPIs5G', [])
       updateView('selectedChartKPIs4G', [])
@@ -330,13 +359,13 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
     const newValue = currentView?.view?.fwaData || false
     // Only update if the value has actually changed to prevent unnecessary re-renders
     if (filterState.common.fwaData !== newValue) {
-      updateFilterState({
-        ...filterState, 
+      updateFilterState((prev) => ({
+        ...prev,
         common: {
-          ...filterState.common,
+          ...prev.common,
           fwaData: newValue
         }
-      })
+      }))
     }
   }, [currentView?.view?.fwaData])
 
@@ -372,11 +401,11 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
     const filteredChartKPIs4G = filterState['4G'].selectedChartKPIs.filter(kpi => filtered4G.includes(kpi))
     const filteredChartKPIs5G = filterState['5G'].selectedChartKPIs.filter(kpi => filtered5G.includes(kpi))
 
-    updateFilterState({
-      ...filterState,
-      '4G': { ...filterState['4G'], clientSelectedKPIs: filtered4G, selectedChartKPIs: filteredChartKPIs4G },
-      '5G': { ...filterState['5G'], clientSelectedKPIs: filtered5G, selectedChartKPIs: filteredChartKPIs5G }
-    })
+    updateFilterState((prev) => ({
+      ...prev,
+      '4G': { ...prev['4G'], clientSelectedKPIs: filtered4G, selectedChartKPIs: filteredChartKPIs4G },
+      '5G': { ...prev['5G'], clientSelectedKPIs: filtered5G, selectedChartKPIs: filteredChartKPIs5G }
+    }))
 
     // Keep view in sync
     updateView('clientSelectedKPIs4G', filtered4G)
@@ -516,15 +545,13 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
     validationMessages
   })
 
-  // Update refs when values change (but don't trigger factory re-render)
-  useEffect(() => {
-    latestValuesRef.current = {
-      filterState,
-      currentView,
-      isViewLoaded,
-      validationMessages
-    }
-  }, [filterState, currentView, isViewLoaded, validationMessages])
+  // Assigned during render so the FlexLayout factory never reads the previous render's view/filters
+  latestValuesRef.current = {
+    filterState,
+    currentView,
+    isViewLoaded,
+    validationMessages
+  }
 
   const handleHideModal = () => {
       dispatch({ type: SETSHOWATOLL, payload: false })
@@ -801,44 +828,21 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
   // These parameters should populate the appropriate technology's carrier filter
   useEffect(() => {
     const state = (location.state as any) ?? null
-    const rawSectorDetails = state?.STATSECTORDETAILS || state?.StatSectorDetails
-    let sectorCarrier = ''
-    if (typeof rawSectorDetails === 'string') {
-      try {
-        const parsed = JSON.parse(rawSectorDetails)
-        sectorCarrier = typeof parsed?.carrier_key === 'string' ? parsed.carrier_key : rawSectorDetails
-      } catch (error) {
-        sectorCarrier = rawSectorDetails
-      }
-    } else if (rawSectorDetails && typeof rawSectorDetails === 'object') {
-      sectorCarrier = typeof rawSectorDetails.carrier_key === 'string' ? rawSectorDetails.carrier_key : ''
-    }
-    let chartCarrier4G = ''
-    let chartCarrier5G = ''
-    if (!state?.mktEnbSectorCarrier && !state?.mktGnbDUSectorCarrier && !state?.mktGnbDuSectorCarrier && !sectorCarrier) {
-      try {
-        const parsedChartGoto = JSON.parse(window.localStorage.getItem('chartGotoMarket') || '')
-        chartCarrier4G = typeof parsedChartGoto?.mktEnbSectorCarrier === 'string' ? parsedChartGoto.mktEnbSectorCarrier : ''
-        chartCarrier5G =
-          (typeof parsedChartGoto?.mktGnbDUSectorCarrier === 'string' && parsedChartGoto.mktGnbDUSectorCarrier) ||
-          (typeof parsedChartGoto?.mktGnbDuSectorCarrier === 'string' && parsedChartGoto.mktGnbDuSectorCarrier) ||
-          ''
-      } catch (error) {
-        chartCarrier4G = ''
-        chartCarrier5G = ''
-      }
-    }
-    const incomingCarrier = sectorCarrier || chartCarrier4G || chartCarrier5G
-    const isFivePartCarrier = incomingCarrier.split(',')[0]?.trim()?.split('.')?.length === 5
     const routeValues = {
-      mktEnbSectorCarrier: isFivePartCarrier
-        ? ''
-        : state?.mktEnbSectorCarrier || sectorCarrier || chartCarrier4G || '',
+      mktEnbSectorCarrier:
+        state?.mktEnbSectorCarrier ||
+        (typeof state?.STATSECTORDETAILS === 'string' ? state.STATSECTORDETAILS : '') ||
+        (typeof state?.StatSectorDetails === 'string' ? state.StatSectorDetails : '') ||
+        '',
       mktGnbDUSectorCarrier:
         state?.mktGnbDUSectorCarrier ||
         state?.mktGnbDuSectorCarrier ||
-        chartCarrier5G ||
-        (isFivePartCarrier ? incomingCarrier : '') ||
+        (typeof state?.STATSECTORDETAILS === 'object' && state?.STATSECTORDETAILS?.mktGnbDUSectorCarrier
+          ? state.STATSECTORDETAILS.mktGnbDUSectorCarrier
+          : '') ||
+        (typeof state?.StatSectorDetails === 'object' && state?.StatSectorDetails?.mktGnbDUSectorCarrier
+          ? state.StatSectorDetails.mktGnbDUSectorCarrier
+          : '') ||
         ''
     }
 
@@ -884,31 +888,18 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
 
   useEffect(() => {
     if (isViewLoaded && currentView.view) {
-      const newFilterState = { ...filterState }
-      let needsUpdate = false
+      const chartKPIs4G = currentView.view.selectedChartKPIs4G
+      const chartKPIs5G = currentView.view.selectedChartKPIs5G
+      const sync4G = chartKPIs4G && JSON.stringify(chartKPIs4G) !== JSON.stringify(filterState['4G'].selectedChartKPIs)
+      const sync5G = chartKPIs5G && JSON.stringify(chartKPIs5G) !== JSON.stringify(filterState['5G'].selectedChartKPIs)
 
-      // Sync 4G chart KPIs from view to filter state
-      if (currentView.view.selectedChartKPIs4G && 
-          JSON.stringify(currentView.view.selectedChartKPIs4G) !== JSON.stringify(filterState['4G'].selectedChartKPIs)) {
-        newFilterState['4G'] = { 
-          ...newFilterState['4G'], 
-          selectedChartKPIs: [...currentView.view.selectedChartKPIs4G] 
-        }
-        needsUpdate = true
-      }
-
-      // Sync 5G chart KPIs from view to filter state
-      if (currentView.view.selectedChartKPIs5G && 
-          JSON.stringify(currentView.view.selectedChartKPIs5G) !== JSON.stringify(filterState['5G'].selectedChartKPIs)) {
-        newFilterState['5G'] = { 
-          ...newFilterState['5G'], 
-          selectedChartKPIs: [...currentView.view.selectedChartKPIs5G] 
-        }
-        needsUpdate = true
-      }
-
-      if (needsUpdate) {
-        updateFilterState(newFilterState)
+      if (sync4G || sync5G) {
+        // Merge onto latest state so a concurrent view load (e.g. markets) isn't overwritten
+        updateFilterState((prev) => ({
+          ...prev,
+          '4G': sync4G ? { ...prev['4G'], selectedChartKPIs: [...chartKPIs4G!] } : prev['4G'],
+          '5G': sync5G ? { ...prev['5G'], selectedChartKPIs: [...chartKPIs5G!] } : prev['5G']
+        }))
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
