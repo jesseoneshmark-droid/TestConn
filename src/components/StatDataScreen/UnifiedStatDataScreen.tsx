@@ -101,20 +101,43 @@ function iconFactory(node: TabNode) {
   return null
 }
 
-// Legacy Statistics layouts reference old tab components, so only new-screen views restore their layout
+const REMOVED_TAB_IDS = new Set(['chart_config'])
+
+const collectTabComponents = (node: any, acc: string[] = []): string[] => {
+  if (Array.isArray(node)) {
+    node.forEach((child) => collectTabComponents(child, acc))
+  } else if (node && typeof node === 'object') {
+    if (node.type === 'tab' && node.component) acc.push(node.component)
+    collectTabComponents(node.children, acc)
+  }
+  return acc
+}
+
+const UNIFIED_TAB_COMPONENTS = new Set(collectTabComponents([json.layout, json.borders]))
+
+const removeDeprecatedTabs = (node: any): any => {
+  if (!node || typeof node !== 'object' || !Array.isArray(node.children)) return node
+  return { ...node, children: node.children.filter((child: any) => !REMOVED_TAB_IDS.has(child?.id)).map(removeDeprecatedTabs) }
+}
+
+// Legacy Statistics layouts reference old tab components, so only restore layouts built from unified-screen tabs.
+// Older saves could merge the legacy layout into the unified one, so the isNewStatisticsBeta flag alone isn't enough.
 const createModel = (view?: StatView) => {
   const layout = view?.layout
   if (view?.isNewStatisticsBeta && layout?.layout) {
     try {
-      const model = Model.fromJson({
-        ...layout,
-        borders: layout.borders?.map((border: any) => {
-          if (!Array.isArray(border?.children)) return border
-          const selectedId = border.children[border.selected]?.id
-          const children = border.children.filter((tab: any) => tab?.id !== 'chart_config')
-          return { ...border, children, selected: children.findIndex((tab: any) => tab?.id === selectedId) }
-        })
+      const cleanedLayout = removeDeprecatedTabs(layout.layout)
+      const cleanedBorders = (layout.borders ?? []).map((border: any) => {
+        if (!Array.isArray(border?.children)) return border
+        const selectedId = border.children[border.selected]?.id
+        const children = border.children.filter((tab: any) => !REMOVED_TAB_IDS.has(tab?.id))
+        return { ...border, children, selected: children.findIndex((tab: any) => tab?.id === selectedId) }
       })
+      const components = collectTabComponents([cleanedLayout, cleanedBorders])
+      if (!components.length || components.some((component) => !UNIFIED_TAB_COMPONENTS.has(component))) {
+        return Model.fromJson(json)
+      }
+      const model = Model.fromJson({ ...layout, layout: cleanedLayout, borders: cleanedBorders })
       // Saved layouts may have the Filters border collapsed; selectTab toggles, so only select when hidden
       const filtersBorder = model.getNodeById('unified_filters')?.getParent() as any
       if (filtersBorder?.getSelectedNode?.()?.getId() !== 'unified_filters') {
