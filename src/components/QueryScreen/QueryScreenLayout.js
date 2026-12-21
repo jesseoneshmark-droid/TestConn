@@ -103,6 +103,7 @@ import { Label } from 'components/ui/Label'
 import { QuestionTooltip } from 'components/ui/Tooltip'
 import { CheckIcon } from 'components/ui/icons/CheckIcon'
 import { XIcon } from 'components/ui/icons/XIcon'
+import { SearchInput } from 'components/ui/SearchInput'
 import JourneyKpiChart from './JourneyKpiChart'
 const { RangePicker } = DatePicker
 const CancelToken = axios.CancelToken
@@ -229,6 +230,28 @@ const defaultDMCCharts = [
   }
 ]
 
+const getFreshECDSCharts = (selectedChartTypes = []) =>
+  defaultECDSCharts.map((item) => ({
+    ...item,
+    value:
+      Array.isArray(selectedChartTypes) &&
+      (selectedChartTypes.includes(item.label) || Boolean(item.field && selectedChartTypes.includes(item.field)))
+  }))
+
+const getFreshGroupedCharts = (defaultGroups, selectedChartTypes = []) =>
+  defaultGroups.map((group) => ({
+    ...group,
+    options: group.options.map((opt) => ({
+      ...opt,
+      value:
+        Array.isArray(selectedChartTypes) &&
+        (selectedChartTypes.includes(opt.label) || Boolean(opt.field && selectedChartTypes.includes(opt.field)))
+    }))
+  }))
+
+const getFreshMNICharts = (selectedChartTypes = []) => getFreshGroupedCharts(defaultMNICharts, selectedChartTypes)
+const getFreshDMCCharts = (selectedChartTypes = []) => getFreshGroupedCharts(defaultDMCCharts, selectedChartTypes)
+
 class QueryScreenLayout extends Component {
   constructor(props) {
     super(props)
@@ -306,6 +329,7 @@ class QueryScreenLayout extends Component {
       ecdsCharts: defaultECDSCharts,
       mniCharts: defaultMNICharts,
       dmcCharts: defaultDMCCharts, 
+      chartSearch: '',
       chartType: [],
       currentChartTab: 'event',
       IMSI_from_Killer_UE: '',
@@ -826,36 +850,12 @@ clearHexIds = () => {
         this.tryAutoApplyMapFiltersFromView(view)
       })
 
-      if (view?.chartType) {
-        const isDmc = this.isDmcRegion()
-        let chartOptions = isDmc ? defaultDMCCharts : (this.props.vendor === 'ECDS' ? defaultECDSCharts : defaultMNICharts)
-        
-        const newOptions = chartOptions.map((e) => {
-          if (e.label) {
-            if (this.props?.currentView?.view?.chartType.includes(e.label) || (e.field && this.props?.currentView?.view?.chartType.includes(e.field))) {
-              e.value = true
-            }
-          } else {
-            for (const opt of e.options) {
-              if (this.props?.currentView?.view?.chartType.includes(opt.label) || (opt.field && this.props?.currentView?.view?.chartType.includes(opt.field))) {
-                opt.value = true
-              }
-            }
-          }
-          return e
-        })
-        
-        if (isDmc) {
-          this.setState({ dmcCharts: newOptions })
-        } else if (this.props.vendor === 'ECDS') {
-          this.setState({ ecdsCharts: newOptions })
-        } else {
-          this.setState({ mniCharts: newOptions })
-        }
-      } else {
-        // Also add the fallback in componentDidUpdate
-        this.setState({ ecdsCharts: defaultECDSCharts, mniCharts: defaultMNICharts, dmcCharts: defaultDMCCharts })
-      }
+      const savedChartTypes = Array.isArray(view?.chartType) ? view.chartType : []
+      this.setState({
+        ecdsCharts: getFreshECDSCharts(savedChartTypes),
+        mniCharts: getFreshMNICharts(savedChartTypes),
+        dmcCharts: getFreshDMCCharts(savedChartTypes)
+      })
       this.props.setShowSector(view?.showSector ?? false)
 
       if (view?.layout && view?.layout?.global) {
@@ -962,7 +962,11 @@ clearHexIds = () => {
         this.props.updateView('conditions', a)
         this.setQueryFilterConditions(a)
       } else {
-        if (a['Market_4G'] !== null) {
+        if (a['carrier_key']) {
+          showArc: view?.showArc ?? false, this.setState({ carrier_key: a['carrier_key'] })
+          this.props.updateView('conditions', a)
+          this.setQueryFilterConditions(a)
+        } else if (a['Market_4G'] !== null) {
           const carrier_Key = a['Market_4G'] + '.' + a['eNB'] + '.' + a['Sector_4G'] + '.' + a['Carrier_4G']
           const obj = { mktEnbSectorCarrier: carrier_Key }
           this.props.updateView('conditions', obj)
@@ -1105,18 +1109,15 @@ clearHexIds = () => {
   }
 
   /***model for report */
-  setLayoutModel = (layoutModel) => {
-    const model = migrateChartMapModel(layoutModel)
+ setLayoutModel = (layoutModel) => {
+   const model = migrateChartMapModel(layoutModel)
     model.setOnAllowDrop(this.allowDrop)
-    const region = window.sessionStorage.getItem('region') || ''
-    const isDmcRegion = region_config[region]?.isDmcRegion === true
-    // Keep last full layout snapshot so switching back from DMC restores all tabs.
+    const isDmcRegion = this.isDmcRegion()
     if (!isDmcRegion) {
       this.setState({ originalModel: model, prevIsDmcRegion: isDmcRegion })
     } else {
       this.setState({ prevIsDmcRegion: isDmcRegion })
     }
-    // Apply DMC region layout filter
     const filteredModel = this.applyDmcLayoutFilter(model)
     const finalModel = this.removeLeftMapTabByVendor(filteredModel)
     this.setState({ model: finalModel, needsSelectConfigure: isDmcRegion }, () => {
@@ -1157,10 +1158,10 @@ clearHexIds = () => {
    * For DMC regions, only show: Columns, Filters, View tabs + Raw Records, Events, Subfields grids
    */
   applyDmcLayoutFilter = (model) => {
-    const region = window.sessionStorage.getItem('region') || ''
-    const isDmcRegion = region_config[region]?.isDmcRegion === true
+  //   const region = window.sessionStorage.getItem('region') || ''
+  //   const isDmcRegion = region_config[region]?.isDmcRegion === true
 
-    if (!isDmcRegion) return model
+    if (!this.isDmcRegion()) return model
 
     // Allowed tab IDs for DMC regions
     const allowedBorderTabs = ['AdditionalColumns', 'configure', 'userviews', 'kpiExplorer']
@@ -1351,18 +1352,16 @@ clearHexIds = () => {
     }
 
     // Detect DMC status changes and reload layout if needed
+   // Detect DMC status changes and reload layout if needed
     if (this.props.region !== prevProps.region) {
-      const region = window.sessionStorage.getItem('region') || ''
-      const isDmcRegion = region_config[region]?.isDmcRegion === true
+      const isDmcRegion = this.isDmcRegion()
       if (isDmcRegion !== this.state.prevIsDmcRegion && this.state.originalModel) {
-        // DMC status changed, reload layout from original and reapply filter
         const reloadedModel = this.applyDmcLayoutFilter(this.state.originalModel)
         this.setState({
           model: reloadedModel,
           prevIsDmcRegion: isDmcRegion
         })
       } else if (isDmcRegion !== this.state.prevIsDmcRegion) {
-        // Update prevIsDmcRegion even if no original model yet
         this.setState({ prevIsDmcRegion: isDmcRegion })
       }
     }
@@ -1411,7 +1410,7 @@ clearHexIds = () => {
         const prevVendor = region_config[prevProps.region]?.vendor ?? prevProps.vendor
         const nextVendor = region_config[this.props.region]?.vendor ?? this.props.vendor
         const vendorChanged = prevVendor !== nextVendor
-        const catalogChanged = vendorChanged || !sameRegionType
+         const catalogChanged = vendorChanged || !sameRegionType
         const preservedColumns = catalogChanged
           ? []
           : [
@@ -1433,8 +1432,9 @@ clearHexIds = () => {
           ladderDiagramEventsFullRow: [],
           thematicColorMap: {},
           selectedThematicColumn: '',
-          ecdsCharts: defaultECDSCharts,
-          mniCharts: defaultMNICharts,
+          ecdsCharts: getFreshECDSCharts(),
+          mniCharts: getFreshMNICharts(),
+          dmcCharts: getFreshDMCCharts(),
           chartType: [],
          // Only clear column-related state when the column catalog actually changes
         ...(catalogChanged && {
@@ -1446,7 +1446,7 @@ clearHexIds = () => {
         })
       })
 
-        // Clear stale event-grid/ladder state without forcing the raw-record grid into a permanent loading state
+       // Clear stale event-grid/ladder state without forcing the raw-record grid into a permanent loading state
 
         // Also clear Redux props for queryAdditionalColumns so modal doesn't show old values
         if (catalogChanged) {
@@ -1559,36 +1559,12 @@ clearHexIds = () => {
         this.tryAutoApplyMapFiltersFromUrlView(view)
       })
 
-      if (view?.chartType) {
-        const isDmc = this.isDmcRegion()
-        let chartOptions = isDmc ? defaultDMCCharts : (this.props.vendor === 'ECDS' ? defaultECDSCharts : defaultMNICharts)
-        
-        const newOptions = chartOptions.map((e) => {
-          if (e.label) {
-            if (this.props?.currentView?.view?.chartType.includes(e.label)) {
-              e.value = true
-            }
-          } else {
-            for (const opt of e.options) {
-              if (this.props?.currentView?.view?.chartType.includes(opt.label)) {
-                opt.value = true
-              }
-            }
-          }
-          return e
-        })
-        
-        if (isDmc) {
-          this.setState({ dmcCharts: newOptions })
-        } else if (this.props.vendor === 'ECDS') {
-          this.setState({ ecdsCharts: newOptions })
-        } else {
-          this.setState({ mniCharts: newOptions })
-        }
-      } else {
-        // Also add the fallback in componentDidUpdate
-        this.setState({ ecdsCharts: defaultECDSCharts, mniCharts: defaultMNICharts, dmcCharts: defaultDMCCharts })
-      }
+      const savedChartTypes = Array.isArray(view?.chartType) ? view.chartType : []
+      this.setState({
+        ecdsCharts: getFreshECDSCharts(savedChartTypes),
+        mniCharts: getFreshMNICharts(savedChartTypes),
+        dmcCharts: getFreshDMCCharts(savedChartTypes)
+      })
 
       this.props.setShowSector(view.showSector ?? false)
       this.setState({ showArc: view.showArc ?? false })
@@ -1622,6 +1598,8 @@ clearHexIds = () => {
         this.setLayoutModel(Model.fromJson(queryScreenLayout))
       }
     }
+
+    
     // Don't add configureMap tab for DMC regions
     const region = window.sessionStorage.getItem('region') || ''
     const isDmcRegion = region && !region.includes('_MNI') && this.props.vendor === 'MNI'
@@ -1707,9 +1685,12 @@ clearHexIds = () => {
     if (prevProps.vendor !== this.props.vendor) {
       this.setState({ mapData: undefined })
       this.props.vendor === 'MNI' && this.setLayoutModel(Model.fromJson(json))
-      this.setState({ ecdsCharts: defaultECDSCharts })
-      this.setState({ mniCharts: defaultMNICharts })
-      this.setState({ chartType: [] })
+      this.setState({
+        ecdsCharts: getFreshECDSCharts(),
+        mniCharts: getFreshMNICharts(),
+        dmcCharts: getFreshDMCCharts(),
+        chartType: []
+      })
     }
     if (prevProps.displayMapPopup !== this.props.displayMapPopup && this.props.displayMapPopup) {
       const region = window.sessionStorage.getItem('region') || ''
@@ -1739,8 +1720,12 @@ clearHexIds = () => {
       // }
       const filteredRowData = []
       rowData.forEach((e) => {
+        const distanceValue = e?.[this.state.selectedDistance]
         if (
-          e[this.state.selectedDistance] !== 'NA' &&
+          distanceValue !== 'NA' &&
+          distanceValue !== undefined &&
+          distanceValue !== null &&
+          `${distanceValue}`.trim() !== '' &&
           (this.state.selectedMarkets?.length
             ? this.state.selectedMarkets.includes(
                 parseInt(e.Market_5G && e.Market_5G !== '' ? e.Market_5G : e.Market_4G)
@@ -1886,6 +1871,9 @@ clearHexIds = () => {
             }
           }
           }
+          getVoiceKpis(e)
+            .filter((kpi) => this.state.mapKPIDetails?.includes(kpi))
+            .forEach((kpi) => filteredRowData.push({ ...e, Event_Category: kpi }))
         }
       })
       const carrierKeys = []
@@ -2017,12 +2005,7 @@ clearHexIds = () => {
           username: getCookie('usernameHeader')
         }
         const binHostName = this.props.vendor === 'ECDS' ? distanceBinHostName : pcmddistanceBinHostName
-        const binUrl =
-          this.props.vendor === 'ECDS'
-            ? '/ecdsquerywebservices'
-            : this.props.vendor === 'MNI' && !this.props.region.includes('_MNI')
-              ? '/dmcquerywebservices'
-              : '/querywebservices'
+        const binUrl = this.props.vendor === 'ECDS' ? '/ecdsquerywebservices' : this.props.vendor === 'MNI' && !this.props.region.includes('_MNI') ? '/dmcquerywebservices' : '/querywebservices'
         Promise.all([
           this.state.showArc &&
             axios.post(ssl + binHostName + binUrl + API_Config[this.props.vendor].distanceBinUrl, reqbody, {
@@ -2078,7 +2061,13 @@ clearHexIds = () => {
     }
 
     if (prevProps.resetToStandardView !== this.props.resetToStandardView) {
-      this.setState({ chartType: [] })
+      this.setState({
+        chartType: [],
+        ecdsCharts: getFreshECDSCharts(),
+        mniCharts: getFreshMNICharts(),
+        dmcCharts: getFreshDMCCharts()
+      })
+      this.props.updateView('chartType', [])
       this.getAdditionalColumns().then((res) => {
         this.props.setQueryColumns(res[0])
       })
@@ -2859,8 +2848,6 @@ clearHexIds = () => {
               }, 100)
             }
             localStorage.removeItem('kpiQueryDrillDown')
-            localStorage.removeItem('kpiQueryDrillDownMkt')
-            localStorage.removeItem('chartGotoTimestamp')
             localStorage.removeItem(gotoConstants.QUERYSECTORDETAILS)
             if (this.state.chartType.length > 0) {
               if (this.isDmcRegion()) {
@@ -3371,15 +3358,27 @@ clearHexIds = () => {
   )
 
   renderChartOptions = () => {
+    const chartSearch = this.state.chartSearch.trim().toLowerCase()
+    const matchesSearch = (option) => !chartSearch || option.label.toLowerCase().includes(chartSearch)
     if (this.props.vendor === 'MNI') {
       const activeCharts = this.isDmcRegion() ? this.state.dmcCharts : this.state.mniCharts
       return (
         <Grid.Row md={1} style={{ marginBottom: '0px', padding: '0px', marginLeft: '10px' }}>
           <Grid.Column>
+            <SearchInput
+              placeholder='Search'
+              className='mb-3'
+              value={this.state.chartSearch}
+              onChange={(event) => this.setState({ chartSearch: event.target.value })}
+              onClear={() => this.setState({ chartSearch: '' })}
+            />
             {activeCharts.map((eachType, index) => {
+              const visibleOptions = eachType.options
+                .map((option, optionIndex) => ({ option, optionIndex }))
+                .filter(({ option }) => matchesSearch(option))
               return (
                 <div className='chartCheckBoxQuery' key={eachType.key}>
-                  <h4 className='label'>{eachType.key}</h4>
+                  {eachType.key && <h4 className='label'>{eachType.key}</h4>}
                   {this.renderChartGroupActions(
                     () => {
                       const charts = [...activeCharts]
@@ -3403,24 +3402,30 @@ clearHexIds = () => {
                     }
                   )}
                   <div className='flex flex-col gap-2'>
-                    {eachType.options.map((option, optionIndex) => {
+                    {visibleOptions.map(({ option, optionIndex }) => {
                       return (
                         <div className='flex items-center' key={option.label}>
                           <Checkbox
                             name={option.label}
                             checked={option.value}
                             onCheckedChange={(value) => {
+                              const sourceCharts = this.isDmcRegion() ? this.state.dmcCharts : this.state.mniCharts
+                              const charts = sourceCharts.map((group, gIdx) =>
+                                gIdx !== index
+                                  ? group
+                                  : {
+                                      ...group,
+                                      options: group.options.map((opt, oIdx) =>
+                                        oIdx === optionIndex ? { ...opt, value } : opt
+                                      )
+                                    }
+                              )
                               if (this.isDmcRegion()) {
-                                const charts = [...this.state.dmcCharts]
-                                charts[index].options[optionIndex].value = value
                                 this.setState({ dmcCharts: charts })
-                                this.handleChange(charts)
                               } else {
-                                const charts = [...this.state.mniCharts]
-                                charts[index].options[optionIndex].value = value
                                 this.setState({ mniCharts: charts })
-                                this.handleChange(charts)
                               }
+                              this.handleChange(charts)
                             }}
                             required
                           />
@@ -3440,7 +3445,13 @@ clearHexIds = () => {
       <Grid.Row md={1} style={{ marginBottom: '0px', padding: '0px', marginLeft: '10px' }}>
         <Grid.Column>
           <div className='chartCheckBox'>
-            <h4 className='label'>Choose</h4>
+            <SearchInput
+              placeholder='Search'
+              className='mb-3'
+              value={this.state.chartSearch}
+              onChange={(event) => this.setState({ chartSearch: event.target.value })}
+              onClear={() => this.setState({ chartSearch: '' })}
+            />
             {this.renderChartGroupActions(
               () => {
                 const charts = this.state.ecdsCharts.map((option) => ({ ...option, value: true }))
@@ -3455,6 +3466,7 @@ clearHexIds = () => {
             )}
             <div className='flex flex-col gap-2'>
               {this.state.ecdsCharts?.map((option, index) => {
+                if (!matchesSearch(option)) return null
                 return (
                   <div className='flex items-center' key={option.id}>
                     <Checkbox
@@ -3462,8 +3474,9 @@ clearHexIds = () => {
                       id={option.label}
                       checked={option.value}
                       onCheckedChange={(value) => {
-                        const charts = [...this.state.ecdsCharts]
-                        charts[index].value = value
+                        const charts = this.state.ecdsCharts.map((opt, idx) =>
+                          idx === index ? { ...opt, value } : opt
+                        )
                         this.setState({ ecdsCharts: charts })
                         this.handleChange(charts)
                       }}
@@ -3482,10 +3495,13 @@ clearHexIds = () => {
 
   renderChooseChartDropdown = () => {
     return (
-      <div className='flex items-center justify-end' style={{ flex: '0 0 auto', padding: '4px 8px' }}>
+      <div
+        className='flex min-w-0 items-center justify-end'
+        style={{ flex: '0 0 auto', width: 'min(100%, 170px)', minWidth: 0, padding: '4px 8px', boxSizing: 'border-box' }}
+      >
         <Popover.Root>
           <Popover.Trigger>
-            <DropdownButton className='w-auto min-w-[160px]' data-testid='choose-chart-dropdown'>
+            <DropdownButton className='w-full min-w-0 max-w-full' data-testid='choose-chart-dropdown'>
               {this.getSelectedChartCount() > 0 ? `${this.getSelectedChartCount()} Selected` : 'Choose Chart'}
             </DropdownButton>
           </Popover.Trigger>
@@ -3954,19 +3970,11 @@ clearHexIds = () => {
 
     this.setThroughputIMSI(null)
     const queryTimeFrame = this.props?.currentView?.view?.timeFrame
-    const viewTimeInterval = this.props?.currentView?.view?.timeInterval
-    const queryTimeInterval = isAdhoc
-      ? viewTimeInterval
-      : this.props.queryTimeInterval?.length
-        ? this.props.queryTimeInterval
-        : viewTimeInterval
+    const queryTimeInterval = isAdhoc ? this.props?.currentView?.view?.timeInterval : this.props.queryTimeInterval
     let { startTime, endTime } = getStartAndEndTime(queryTimeFrame, queryTimeInterval)
     if (effectiveIsAdhoc && adhocQueryFilters?.timeFrame === 'SpecificInterval') {
       startTime = moment(adhocQueryFilters?.timeInterval[0]).format('YYYY-MM-DD HH:mm:ss.SSS')
       endTime = moment(adhocQueryFilters?.timeInterval[1]).format('YYYY-MM-DD HH:mm:ss.SSS')
-    } else if (queryTimeFrame === 'SpecificInterval' && queryTimeInterval?.length === 2) {
-      startTime = moment(queryTimeInterval[0]).format('YYYY-MM-DD HH:mm:ss.SSS')
-      endTime = moment(queryTimeInterval[1]).format('YYYY-MM-DD HH:mm:ss.SSS')
     }
     const carrierInput = [payloadFilterCondition?.mktEnbSectorCarrier, payloadFilterCondition?.mktGnbDuSectorCarrier]
       .filter((value) => value !== undefined && value !== null && value !== '')
@@ -4086,9 +4094,9 @@ clearHexIds = () => {
       delete payloadFilterCondition['fwa_violator']
     }
 
-    const activeChartColumns = this.isDmcRegion() 
-      ? (chartColumns['DMC'] || []) 
-      : (chartColumns[this.props.vendor] || []);
+    const activeChartColumns = this.isDmcRegion()
+      ? chartColumns['DMC'] || []
+      : chartColumns[this.props.vendor] || []
 
     let response
     const requestBody = {
@@ -4124,14 +4132,9 @@ clearHexIds = () => {
           mktGnbDuSectorCarrier: mktGnbDuSectorCarrier
         })
     }
-    const chartKpiDrillDown =
-      localStorage.getItem('kpiQueryDrillDown') || localStorage.getItem('kpiQueryDrillDownMkt')
-    if (chartKpiDrillDown) {
+    if (localStorage.getItem('kpiQueryDrillDown')) {
       requestBody.kpidrilldownFlag = true
-      requestBody.homeGotoKPI = chartKpiDrillDown
-      if (String(requestBody.homeGotoKPI).toUpperCase().includes('FWA')) {
-        requestBody.fwaData = true
-      }
+      requestBody.homeGotoKPI = localStorage.getItem('kpiQueryDrillDown')
     }
     //deleting checkboxes values under filtercondition
     delete requestBody?.filterCondition?.no_sip
@@ -4146,12 +4149,9 @@ clearHexIds = () => {
     sessionStorage.setItem('kpiExpRequest', JSON.stringify(requestBody))
     this.setThroughputObject({ startTime, endTime, threshold })
     const t0 = performance.now()
-    console.log('requestBody', requestBody)
     if (this.props.vendor === 'ECDS') {
       response = await fetchEcdsQueryTableData(requestBody, API_Config[this.props.vendor].queryUrl, this.cancelSource)
     } else {
-    console.log('requestBody', requestBody)
-
       response = await fetchQueryTableData(requestBody, API_Config[this.props.vendor].queryUrl, this.cancelSource)
     }
     this.setState({ kpiExplorerData: response[0]?.kpiCounts })
@@ -4346,8 +4346,6 @@ clearHexIds = () => {
           this.applyTypeColumnSettings()
         }
         localStorage.removeItem('kpiQueryDrillDown')
-        localStorage.removeItem('kpiQueryDrillDownMkt')
-        localStorage.removeItem('chartGotoTimestamp')
         localStorage.removeItem(gotoConstants.QUERYSECTORDETAILS)
         if (this.state.chartType.length > 0) {
           if (this.isDmcRegion()) {
@@ -5622,6 +5620,7 @@ clearHexIds = () => {
             additionalColumns={this.state.additionalColumns}
             selectedRecord={this.state.selectedRecord}
             getDataButton={this.state.getDataButton}
+            region={this.props.region}
           />
         </ErrorBoundary>
       )
