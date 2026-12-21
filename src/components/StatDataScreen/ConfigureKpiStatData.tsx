@@ -189,6 +189,7 @@ function ConfigureKpiStatData({
   const [prevRegion, setPrevRegion] = useState('')
   const [prevDefaultMarkets, setPreviousDefaultMarkets] = useState(selectedDefaultMarkets)
   const kpiDrillDownMktValue = window.localStorage.getItem('kpiQueryDrillDownMkt')
+  const chartGotoTimestamp = window.localStorage.getItem('chartGotoTimestamp')
   const [isFromStatSectorDetails, setIsFromStatSectorDetails] = useState<boolean>(false)
 
   // Single useEffect to update all refs
@@ -442,8 +443,32 @@ function ConfigureKpiStatData({
           updateView('setMktEnbSectorCarrier', carrierKeyValue)
           if (kpiDrillDownMktValue) {
             updateView('setSelectedGroupTimeBy', '1Minute')
-            updateView('setSelectedTimeFrame', '60min')
             updateView('clientSelectedKPIs', [kpiDrillDownMktValue])
+            const rawTimestamp = String(chartGotoTimestamp || '').trim()
+            const dateTime = moment(rawTimestamp, ['YYYY-MM-DD HH:mm:ss', 'YYYY-MM-DD HH:mm', 'YYYY-MM-DDTHH:mm:ss'], true)
+            let minute = dateTime.isValid() ? dateTime.clone() : null
+            if (!minute && rawTimestamp) {
+              const timeOnly = moment(rawTimestamp, ['HH:mm', 'H:mm', 'HH:mm:ss'], true)
+              if (timeOnly.isValid()) {
+                minute = moment()
+                  .hour(timeOnly.hour())
+                  .minute(timeOnly.minute())
+                  .second(0)
+                  .millisecond(0)
+                if (minute.isAfter(moment())) {
+                  minute.subtract(1, 'day')
+                }
+              }
+            }
+            if (minute) {
+              updateView('setSelectedTimeFrame', 'SpecificInterval')
+              updateView('setTimeInterval', [
+                minute.clone().startOf('minute').format('YYYY-MM-DD HH:mm:ss'),
+                minute.clone().startOf('minute').add(59, 'seconds').format('YYYY-MM-DD HH:mm:ss')
+              ])
+            } else {
+              updateView('setSelectedTimeFrame', '60min')
+            }
           } else {
             updateView('setSelectedGroupTimeBy', 'hour')
           }
@@ -456,6 +481,7 @@ function ConfigureKpiStatData({
         window.localStorage.removeItem('chartGotoMarket')
         window.localStorage.removeItem('kpiQueryDrillDown')
         window.localStorage.removeItem('kpiQueryDrillDownMkt')
+        window.localStorage.removeItem('chartGotoTimestamp')
       }, 500)
     }
     const savedNetwork = window.localStorage.getItem('StatNetworkDetails')

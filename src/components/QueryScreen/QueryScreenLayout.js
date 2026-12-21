@@ -2848,6 +2848,8 @@ clearHexIds = () => {
               }, 100)
             }
             localStorage.removeItem('kpiQueryDrillDown')
+            localStorage.removeItem('kpiQueryDrillDownMkt')
+            localStorage.removeItem('chartGotoTimestamp')
             localStorage.removeItem(gotoConstants.QUERYSECTORDETAILS)
             if (this.state.chartType.length > 0) {
               if (this.isDmcRegion()) {
@@ -3970,11 +3972,19 @@ clearHexIds = () => {
 
     this.setThroughputIMSI(null)
     const queryTimeFrame = this.props?.currentView?.view?.timeFrame
-    const queryTimeInterval = isAdhoc ? this.props?.currentView?.view?.timeInterval : this.props.queryTimeInterval
+    const queryTimeInterval = isAdhoc
+      ? this.props?.currentView?.view?.timeInterval?.length === 2
+        ? this.props.currentView.view.timeInterval
+        : this.props.queryTimeInterval
+      : this.props.queryTimeInterval
     let { startTime, endTime } = getStartAndEndTime(queryTimeFrame, queryTimeInterval)
     if (effectiveIsAdhoc && adhocQueryFilters?.timeFrame === 'SpecificInterval') {
       startTime = moment(adhocQueryFilters?.timeInterval[0]).format('YYYY-MM-DD HH:mm:ss.SSS')
       endTime = moment(adhocQueryFilters?.timeInterval[1]).format('YYYY-MM-DD HH:mm:ss.SSS')
+    }
+    if (queryTimeFrame === 'SpecificInterval' && queryTimeInterval?.length === 2) {
+      startTime = moment(queryTimeInterval[0]).format('YYYY-MM-DD HH:mm:ss.SSS')
+      endTime = moment(queryTimeInterval[1]).format('YYYY-MM-DD HH:mm:ss.SSS')
     }
     const carrierInput = [payloadFilterCondition?.mktEnbSectorCarrier, payloadFilterCondition?.mktGnbDuSectorCarrier]
       .filter((value) => value !== undefined && value !== null && value !== '')
@@ -4132,9 +4142,14 @@ clearHexIds = () => {
           mktGnbDuSectorCarrier: mktGnbDuSectorCarrier
         })
     }
-    if (localStorage.getItem('kpiQueryDrillDown')) {
+    const chartKpiDrillDown =
+      localStorage.getItem('kpiQueryDrillDown') || localStorage.getItem('kpiQueryDrillDownMkt')
+    if (chartKpiDrillDown) {
       requestBody.kpidrilldownFlag = true
-      requestBody.homeGotoKPI = localStorage.getItem('kpiQueryDrillDown')
+      requestBody.homeGotoKPI = chartKpiDrillDown
+      if (String(requestBody.homeGotoKPI).toUpperCase().includes('FWA')) {
+        requestBody.fwaData = true
+      }
     }
     //deleting checkboxes values under filtercondition
     delete requestBody?.filterCondition?.no_sip
@@ -4346,6 +4361,8 @@ clearHexIds = () => {
           this.applyTypeColumnSettings()
         }
         localStorage.removeItem('kpiQueryDrillDown')
+        localStorage.removeItem('kpiQueryDrillDownMkt')
+        localStorage.removeItem('chartGotoTimestamp')
         localStorage.removeItem(gotoConstants.QUERYSECTORDETAILS)
         if (this.state.chartType.length > 0) {
           if (this.isDmcRegion()) {

@@ -282,6 +282,7 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
     window.localStorage.removeItem('chartGotoMarket')
     window.localStorage.removeItem('kpiQueryDrillDown')
     window.localStorage.removeItem('kpiQueryDrillDownMkt')
+    window.localStorage.removeItem('chartGotoTimestamp')
   }, [location.key])
 
   useEffect(() => {
@@ -828,11 +829,32 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
   // These parameters should populate the appropriate technology's carrier filter
   useEffect(() => {
     const state = (location.state as any) ?? null
+    const chartGotoCarrier = (() => {
+      const raw = window.localStorage.getItem('chartGotoMarket')
+      if (!raw) return { mktEnbSectorCarrier: '', mktGnbDUSectorCarrier: '' }
+      try {
+        const parsed = JSON.parse(raw)
+        if (parsed && typeof parsed === 'object') {
+          return {
+            mktEnbSectorCarrier: parsed.mktEnbSectorCarrier || '',
+            mktGnbDUSectorCarrier: parsed.mktGnbDUSectorCarrier || parsed.mktGnbDuSectorCarrier || ''
+          }
+        }
+      } catch (error) {
+        return { mktEnbSectorCarrier: '', mktGnbDUSectorCarrier: '' }
+      }
+      return { mktEnbSectorCarrier: '', mktGnbDUSectorCarrier: '' }
+    })()
+    const sectorCarrierFromState =
+      (typeof state?.STATSECTORDETAILS === 'string' ? state.STATSECTORDETAILS : '') ||
+      (typeof state?.StatSectorDetails === 'string' ? state.StatSectorDetails : '') ||
+      ''
+    const isFivePartCarrier = sectorCarrierFromState.split('.').length === 5
     const routeValues = {
       mktEnbSectorCarrier:
         state?.mktEnbSectorCarrier ||
-        (typeof state?.STATSECTORDETAILS === 'string' ? state.STATSECTORDETAILS : '') ||
-        (typeof state?.StatSectorDetails === 'string' ? state.StatSectorDetails : '') ||
+        (isFivePartCarrier ? '' : sectorCarrierFromState) ||
+        chartGotoCarrier.mktEnbSectorCarrier ||
         '',
       mktGnbDUSectorCarrier:
         state?.mktGnbDUSectorCarrier ||
@@ -843,6 +865,8 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
         (typeof state?.StatSectorDetails === 'object' && state?.StatSectorDetails?.mktGnbDUSectorCarrier
           ? state.StatSectorDetails.mktGnbDUSectorCarrier
           : '') ||
+        (isFivePartCarrier ? sectorCarrierFromState : '') ||
+        chartGotoCarrier.mktGnbDUSectorCarrier ||
         ''
     }
 

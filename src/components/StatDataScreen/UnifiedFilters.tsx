@@ -118,7 +118,8 @@ const getRouteCarrier = (routeState: any, fallbackTechnology?: string): { value:
       routeState?.STATSECTORDETAILS ||
       routeState?.StatSectorDetails ||
       window.localStorage.getItem('STATSECTORDETAILS') ||
-      window.localStorage.getItem('StatSectorDetails')
+      window.localStorage.getItem('StatSectorDetails') ||
+      window.localStorage.getItem('chartGotoMarket')
   )
   // Route payload decides the target field; the fallback technology is only a last resort
   const carrierPartCount = value.split(',')[0]?.trim()?.split('.')?.length
@@ -130,6 +131,121 @@ const getRouteCarrier = (routeState: any, fallbackTechnology?: string): { value:
     fallbackTechnology ||
     '4G'
   return { value, technology: technology === '5G' ? '5G' : '4G' }
+}
+
+type PendingStatDrilldown = {
+  technology: '4G' | '5G'
+  carrier: string
+  kpis: string[]
+  fwa: boolean
+  groupTimeBy: string
+  timeFrame: string
+  timeInterval: [string, string]
+}
+
+const readDrilldownKpi = (routeState: { kpiBundling?: unknown } | null | undefined): string => {
+  const fromRoute = routeState?.kpiBundling
+  if (typeof fromRoute === 'string' && fromRoute.trim()) return fromRoute.replace(/^LM\s*/, '').trim()
+  const stored =
+    window.localStorage.getItem('KpiBundling') ||
+    window.localStorage.getItem('kpiQueryDrillDown') ||
+    window.localStorage.getItem('kpiQueryDrillDownMkt') ||
+    ''
+  return stored.replace(/^LM\s*/, '').trim()
+}
+
+const buildMarketTrendMinuteInterval = (routeTimestamp?: unknown): [string, string] | null => {
+  const raw = String(routeTimestamp || window.localStorage.getItem('chartGotoTimestamp') || '').trim()
+  if (!raw) return null
+
+  const dateTime = moment(raw, ['YYYY-MM-DD HH:mm:ss', 'YYYY-MM-DD HH:mm', 'YYYY-MM-DDTHH:mm:ss'], true)
+  let minute: Moment
+  if (dateTime.isValid()) {
+    minute = dateTime.clone()
+  } else {
+    const timeOnly = moment(raw, ['HH:mm', 'H:mm', 'HH:mm:ss'], true)
+    if (!timeOnly.isValid()) return null
+    minute = moment()
+      .hour(timeOnly.hour())
+      .minute(timeOnly.minute())
+      .second(0)
+      .millisecond(0)
+    if (minute.isAfter(moment())) {
+      minute.subtract(1, 'day')
+    }
+  }
+
+  return [
+    minute.clone().startOf('minute').toString(),
+    minute.clone().startOf('minute').add(59, 'seconds').toString()
+  ]
+}
+
+const getChartStatDrilldownTime = (
+  routeState?: { chartGotoTimestamp?: unknown } | null
+): Pick<PendingStatDrilldown, 'groupTimeBy' | 'timeFrame' | 'timeInterval'> => {
+  const isMarketTrend = Boolean(
+    routeState?.chartGotoTimestamp ||
+      window.localStorage.getItem('kpiQueryDrillDownMkt') ||
+      window.localStorage.getItem('chartGotoTimestamp')
+  )
+  if (!isMarketTrend) {
+    return { groupTimeBy: 'hour', timeFrame: '7d', timeInterval: ['', ''] }
+  }
+
+  const minuteInterval = buildMarketTrendMinuteInterval(routeState?.chartGotoTimestamp)
+  if (minuteInterval) {
+    return { groupTimeBy: '1Minute', timeFrame: 'SpecificInterval', timeInterval: minuteInterval }
+  }
+
+  return { groupTimeBy: '1Minute', timeFrame: 'last12hour', timeInterval: ['', ''] }
+}
+
+const mergeStatDrilldown = (state: UnifiedFilterState, drill: PendingStatDrilldown): UnifiedFilterState => {
+  const withCommon: UnifiedFilterState = {
+    ...state,
+    common: {
+      ...state.common,
+      setSelectedGroupTimeBy: drill.groupTimeBy || 'hour',
+      setSelectedTimeFrame: drill.timeFrame || '7d',
+      setTimeInterval: drill.timeInterval?.[0] && drill.timeInterval?.[1] ? drill.timeInterval : state.common.setTimeInterval,
+      fwaData: drill.fwa || state.common.fwaData
+    }
+  }
+
+  if (drill.technology === '5G') {
+    return {
+      ...withCommon,
+      '4G': {
+        ...withCommon['4G'],
+        mktEnbSectorCarrier: ''
+      },
+      '5G': {
+        ...withCommon['5G'],
+        mktGnbDUSectorCarrier: drill.carrier,
+        groupGNBsBy: getDefaultEnbGroupBy('5G'),
+        clientSelectedKPIs: drill.kpis,
+        selectedChartKPIs: drill.kpis,
+        selectedMarkets: []
+      }
+    }
+  }
+
+  return {
+    ...withCommon,
+    '4G': {
+      ...withCommon['4G'],
+      mktEnbSectorCarrier: drill.carrier,
+      groupENBsBy: getDefaultEnbGroupBy('4G'),
+      clientSelectedKPIs: drill.kpis,
+      selectedChartKPIs: drill.kpis,
+      selectedMarkets: []
+    },
+    '5G': {
+      ...withCommon['5G'],
+      mktGnbDUSectorCarrier: ''
+    }
+  }
 }
 
 // Default groupBy options
@@ -264,6 +380,8 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
   const [prevDefaultMarkets, setPreviousDefaultMarkets] = useState(selectedDefaultMarkets)
   const [prevRegion, setPrevRegion] = useState('')
   const prevViewNameRef = useRef(currentView?.viewname)
+  const pendingDrilldownRef = useRef<PendingStatDrilldown | null>(null)
+  const pendingAutoSubmitRef = useRef(false)
 
   // Extract filter values for useEffect dependencies
   const filter4GValue = filterState['4G'].mktEnbSectorCarrier
@@ -352,7 +470,20 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
     // An unnamed view applied on arrival must not wipe the carrier sent by Go To navigation
     if (!currentView.viewname) {
       const routeCarrier = getRouteCarrier(location?.state, currentView.technology)
-      if (routeCarrier.value && routeCarrier.technology === '5G') {
+      const drilldownKpi = readDrilldownKpi(location?.state as any)
+      if (routeCarrier.value && drilldownKpi) {
+        const drilldownTime = getChartStatDrilldownTime(location?.state as any)
+        Object.assign(
+          updatedFilterState,
+          mergeStatDrilldown(updatedFilterState, {
+            technology: routeCarrier.technology,
+            carrier: routeCarrier.value,
+            kpis: [drilldownKpi],
+            fwa: drilldownKpi.toUpperCase().includes('FWA'),
+            ...drilldownTime
+          })
+        )
+      } else if (routeCarrier.value && routeCarrier.technology === '5G') {
         updatedFilterState['5G'] = { ...updatedFilterState['5G'], mktGnbDUSectorCarrier: routeCarrier.value, selectedMarkets: [] }
       } else if (routeCarrier.value) {
         updatedFilterState['4G'] = { ...updatedFilterState['4G'], mktEnbSectorCarrier: routeCarrier.value, selectedMarkets: [] }
@@ -404,12 +535,14 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
       routeState,
       currentView?.technology || defaultTechnology || undefined
     )
+    const kpiBundling = readDrilldownKpi(routeState)
     const isPendingCarrierRoute = Boolean(pendingCarrierValue)
     const hasExplicitLoadedView = Boolean(currentView?.viewname) || Object.keys(currentView?.view ?? {}).length > 0
 
     // Clear any stale carrier-route data once a user has explicitly selected a saved view.
     // Otherwise, the old Go To route can keep re-applying itself and block the view from loading.
-    if (isPendingCarrierRoute && hasExplicitLoadedView) {
+    // A KPI drilldown still applies, because it has to select the matching KPI list.
+    if (isPendingCarrierRoute && hasExplicitLoadedView && !kpiBundling) {
       localStorage.removeItem('dontLoadDefaultView')
       if (location?.state && Object.prototype.hasOwnProperty.call(location.state, 'dontLoadDefaultView')) {
         const nextState: Record<string, any> = { ...(location.state as Record<string, any>) }
@@ -424,18 +557,82 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
     }
 
     if (isPendingCarrierRoute) {
-      const nextFilterState = { ...filterState }
+      let nextFilterState = { ...filterState }
       let didApplyPendingValue = false
+      const drilldownTechnology: '4G' | '5G' = routeTechnology === '5G' ? '5G' : '4G'
+      const drilldownTime = pendingDrilldownRef.current
+        ? {
+            groupTimeBy: pendingDrilldownRef.current.groupTimeBy,
+            timeFrame: pendingDrilldownRef.current.timeFrame,
+            timeInterval: pendingDrilldownRef.current.timeInterval
+          }
+        : getChartStatDrilldownTime(routeState)
+      const drilldownAlreadyApplied = kpiBundling
+        ? drilldownTechnology === '5G'
+          ? nextFilterState['5G'].mktGnbDUSectorCarrier === pendingCarrierValue &&
+            nextFilterState['5G'].clientSelectedKPIs.includes(kpiBundling) &&
+            nextFilterState.common.setSelectedGroupTimeBy === drilldownTime.groupTimeBy &&
+            nextFilterState.common.setSelectedTimeFrame === drilldownTime.timeFrame
+          : nextFilterState['4G'].mktEnbSectorCarrier === pendingCarrierValue &&
+            nextFilterState['4G'].clientSelectedKPIs.includes(kpiBundling) &&
+            nextFilterState.common.setSelectedGroupTimeBy === drilldownTime.groupTimeBy &&
+            nextFilterState.common.setSelectedTimeFrame === drilldownTime.timeFrame
+        : false
 
-      if ((routeTechnology === '4G' || routeTechnology !== '5G') && nextFilterState['4G'].mktEnbSectorCarrier !== pendingCarrierValue) {
+      if (kpiBundling) {
+        const drilldown: PendingStatDrilldown = {
+          technology: drilldownTechnology,
+          carrier: pendingCarrierValue,
+          kpis: [kpiBundling],
+          fwa: kpiBundling.toUpperCase().includes('FWA'),
+          ...drilldownTime
+        }
+        if (!pendingDrilldownRef.current) {
+          pendingDrilldownRef.current = drilldown
+          pendingAutoSubmitRef.current = true
+        }
+      }
+
+      if (kpiBundling && !drilldownAlreadyApplied) {
+        const drilldown = pendingDrilldownRef.current as PendingStatDrilldown
+        nextFilterState = mergeStatDrilldown(nextFilterState, drilldown)
+        didApplyPendingValue = true
+
+        if (updateView) {
+          updateView('isNewStatisticsBeta', true)
+          updateView('setSelectedGroupTimeBy', drilldown.groupTimeBy)
+          updateView('setSelectedTimeFrame', drilldown.timeFrame)
+          if (drilldown.timeInterval[0] && drilldown.timeInterval[1]) {
+            updateView('setTimeInterval', drilldown.timeInterval)
+          }
+          if (drilldown.fwa) {
+            updateView('fwaData', true)
+          }
+          if (drilldown.technology === '5G') {
+            updateView('setMktEnbSectorCarrier', '')
+            updateView('setMktGnbDUSectorCarrier', drilldown.carrier)
+            updateView('setGroupGNBsBy', getDefaultEnbGroupBy('5G'))
+            updateView('clientSelectedKPIs5G', drilldown.kpis)
+            updateView('selectedChartKPIs5G', drilldown.kpis)
+            updateView('selectedMarkets5G', [])
+          } else {
+            if (currentView?.view?.setMktGnbDUSectorCarrier === drilldown.carrier) {
+              updateView('setMktGnbDUSectorCarrier', '')
+            }
+            updateView('setMktEnbSectorCarrier', drilldown.carrier)
+            updateView('setGroupENBsBy', getDefaultEnbGroupBy('4G'))
+            updateView('clientSelectedKPIs4G', drilldown.kpis)
+            updateView('selectedChartKPIs4G', drilldown.kpis)
+            updateView('selectedMarkets4G', [])
+          }
+        }
+      } else if (!kpiBundling && (routeTechnology === '4G' || routeTechnology !== '5G') && nextFilterState['4G'].mktEnbSectorCarrier !== pendingCarrierValue) {
         nextFilterState['4G'] = {
           ...nextFilterState['4G'],
           mktEnbSectorCarrier: pendingCarrierValue
         }
         didApplyPendingValue = true
-      }
-
-      if (routeTechnology === '5G' && nextFilterState['5G'].mktGnbDUSectorCarrier !== pendingCarrierValue) {
+      } else if (!kpiBundling && routeTechnology === '5G' && nextFilterState['5G'].mktGnbDUSectorCarrier !== pendingCarrierValue) {
         nextFilterState['5G'] = {
           ...nextFilterState['5G'],
           mktGnbDUSectorCarrier: pendingCarrierValue
@@ -459,6 +656,11 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
       window.localStorage.removeItem('STATSECTORDETAILS')
       window.localStorage.removeItem('StatSectorDetails')
       window.localStorage.removeItem('KpiBundling')
+      window.localStorage.removeItem('kpiQueryDrillDown')
+      window.localStorage.removeItem('kpiQueryDrillDownMkt')
+      window.localStorage.removeItem('chartGotoTimestamp')
+      window.localStorage.removeItem('chartGotoMarket')
+      window.localStorage.removeItem('chartGotoNetwork')
       return
     }
 
@@ -537,6 +739,34 @@ export const UnifiedFilters: React.FC<UnifiedFiltersProps> = React.memo(({
       }
     }
   }, [selectedDefaultMarkets, region, currentView?.viewname, currentView?.technology, filterState, location?.state, onFilterChange, prevDefaultMarkets, prevRegion, updateView])
+
+  useEffect(() => {
+    const drilldown = pendingDrilldownRef.current
+    if (!pendingAutoSubmitRef.current || !drilldown) return
+    const carrier =
+      drilldown.technology === '5G' ? filterState['5G'].mktGnbDUSectorCarrier : filterState['4G'].mktEnbSectorCarrier
+    const kpis = drilldown.technology === '5G' ? filterState['5G'].clientSelectedKPIs : filterState['4G'].clientSelectedKPIs
+    if (carrier !== drilldown.carrier || !kpis.includes(drilldown.kpis[0])) return
+    if (filterState.common.setSelectedGroupTimeBy !== drilldown.groupTimeBy) return
+    if (filterState.common.setSelectedTimeFrame !== drilldown.timeFrame) return
+    if (
+      drilldown.timeFrame === 'SpecificInterval' &&
+      (!filterState.common.setTimeInterval?.[0] || !filterState.common.setTimeInterval?.[1])
+    ) {
+      return
+    }
+    pendingAutoSubmitRef.current = false
+    dispatch({
+      type: SETSTATMAXRECORDS,
+      payload: filterState.common.maxRecords || '5000'
+    })
+    onSubmit()
+    window.setTimeout(() => {
+      if (pendingDrilldownRef.current === drilldown) {
+        pendingDrilldownRef.current = null
+      }
+    }, 2000)
+  }, [filterState, onSubmit, dispatch])
 
   const [marketOptions4G, setMarketOptions4G] = useState<MarketOption[]>([])
   const [marketOptions5G, setMarketOptions5G] = useState<MarketOption[]>([])
