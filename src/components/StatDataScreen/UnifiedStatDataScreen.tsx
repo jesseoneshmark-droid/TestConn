@@ -33,6 +33,9 @@ export interface StatView {
   selectedChartKPIs?: string[]
   selectedChartKPIs4G?: string[]
   selectedChartKPIs5G?: string[]
+  selectedMarkets?: number[]
+  selectedMarkets4G?: number[]
+  selectedMarkets5G?: number[]
   setGroupENBsBy?: string
   setGroupGNBsBy?: string
   setMktEnbSectorCarrier?: string
@@ -810,13 +813,32 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
     } else if (rawSectorDetails && typeof rawSectorDetails === 'object') {
       sectorCarrier = typeof rawSectorDetails.carrier_key === 'string' ? rawSectorDetails.carrier_key : ''
     }
-    const isFivePartCarrier = sectorCarrier.split('.').length === 5
+    let chartCarrier4G = ''
+    let chartCarrier5G = ''
+    if (!state?.mktEnbSectorCarrier && !state?.mktGnbDUSectorCarrier && !state?.mktGnbDuSectorCarrier && !sectorCarrier) {
+      try {
+        const parsedChartGoto = JSON.parse(window.localStorage.getItem('chartGotoMarket') || '')
+        chartCarrier4G = typeof parsedChartGoto?.mktEnbSectorCarrier === 'string' ? parsedChartGoto.mktEnbSectorCarrier : ''
+        chartCarrier5G =
+          (typeof parsedChartGoto?.mktGnbDUSectorCarrier === 'string' && parsedChartGoto.mktGnbDUSectorCarrier) ||
+          (typeof parsedChartGoto?.mktGnbDuSectorCarrier === 'string' && parsedChartGoto.mktGnbDuSectorCarrier) ||
+          ''
+      } catch (error) {
+        chartCarrier4G = ''
+        chartCarrier5G = ''
+      }
+    }
+    const incomingCarrier = sectorCarrier || chartCarrier4G || chartCarrier5G
+    const isFivePartCarrier = incomingCarrier.split(',')[0]?.trim()?.split('.')?.length === 5
     const routeValues = {
-      mktEnbSectorCarrier: isFivePartCarrier ? '' :(state?.mktEnbSectorCarrier || sectorCarrier || ''),
+      mktEnbSectorCarrier: isFivePartCarrier
+        ? ''
+        : state?.mktEnbSectorCarrier || sectorCarrier || chartCarrier4G || '',
       mktGnbDUSectorCarrier:
         state?.mktGnbDUSectorCarrier ||
         state?.mktGnbDuSectorCarrier ||
-        (isFivePartCarrier ? sectorCarrier : '') ||
+        chartCarrier5G ||
+        (isFivePartCarrier ? incomingCarrier : '') ||
         ''
     }
 
