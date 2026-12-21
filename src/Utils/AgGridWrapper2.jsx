@@ -76,15 +76,6 @@ import { toast } from 'react-toastify'
 import { getUniqueExportParams } from './agGridExportUtils'
 import { usesStableColumnStyles, decorateColumnDefs, gridStyleScope, buildHeaderCss, registerLiveViewGrid } from './ViewGridPersistence'
 
-const isFwaDrillDownKpi = (colId) => typeof colId === 'string' && colId.toUpperCase().includes('FWA')
-
-const canDrillDownKpiToQuery = (vendor, colId, value) => {
-  if (value === 0 || value === '0') return false
-  if (isFwaDrillDownKpi(colId)) return true
-  if (vendor === 'MNI') return MNIDrillDownKPI.includes(colId)
-  return ECDSDrillDownKPI.includes(colId)
-}
-
 function CustomGridLoadingOverlay() {
   const [loaderSrc, setLoaderSrc] = useState(rttLoaderGif)
 
@@ -260,9 +251,16 @@ function AgGridWrapper(props) {
   const [showHeaderHeight, setShowHeaderHeight] = useState(false)
   const headerSettingsKey = props.gridName ?? screenFlag
   const [localHeaderSetting, setLocalHeaderSetting] = useState(() => localHeaderSettings.get(headerSettingsKey))
-  const [textAlignment, setTextAlignment] = useState(localHeaderSetting?.textAlignment ?? 'vertical')
-  const effectiveHeaderHeight = parentProps?.userView?.headerHeight || localHeaderSetting?.headerHeight || 90
-  const effectiveTextAlignment = parentProps?.userView?.textAlignment ?? localHeaderSetting?.textAlignment ?? 'vertical'
+  const isMarketTrendGrid = screenFlag === gotoConstants.MARKETTRENDTHRESHOLDS
+  const [textAlignment, setTextAlignment] = useState(
+    isMarketTrendGrid ? 'horizontal' : localHeaderSetting?.textAlignment ?? 'vertical'
+  )
+  const effectiveHeaderHeight = isMarketTrendGrid
+    ? 50
+    : parentProps?.userView?.headerHeight || localHeaderSetting?.headerHeight || 90
+  const effectiveTextAlignment = isMarketTrendGrid
+    ? 'horizontal'
+    : parentProps?.userView?.textAlignment ?? localHeaderSetting?.textAlignment ?? 'vertical'
   const [colNameSelected, setColNameSelected] = useState('')
   // const [noRefreshOnload, setnoRefreshOnload] = useState(false)
   // const [noRefreshwhileUpdate, setnoRefreshwhileUpdate] = useState(false)
@@ -274,8 +272,6 @@ function AgGridWrapper(props) {
   const [colorPickerPosition, setColorPickerPosition] = useState(false)
   const [pageNumber, setPageNumber] = useState(1)
   const mousePositionRef = useRef({ x: 0, y: 0 })
-
-
 
   const dispatch = useDispatch()
   const tooltipDesc = useSelector((state) => state.UserReducer.tooltipDesc)
@@ -479,7 +475,8 @@ function AgGridWrapper(props) {
       ...(screenFlag !== gotoConstants.MAP &&
       screenFlag !== gotoConstants.MOBILELOCATOR &&
       screenFlag !== gotoConstants.HISTORICALNOTESGRID &&
-      screenFlag !== gotoConstants.MISSEDCELLSITES
+      screenFlag !== gotoConstants.MISSEDCELLSITES &&
+      screenFlag !== gotoConstants.MARKETTRENDTHRESHOLDS
         ? [
             {
               statusPanel: MaxRecords,
@@ -488,7 +485,7 @@ function AgGridWrapper(props) {
             }
           ]
         : []),
-      ...(screenFlag !== gotoConstants.MISSEDCELLSITES
+      ...(screenFlag !== gotoConstants.MISSEDCELLSITES && screenFlag !== gotoConstants.MARKETTRENDTHRESHOLDS
         ? [
             {
               statusPanel: LoadTime,
@@ -581,103 +578,104 @@ function AgGridWrapper(props) {
 
   // NOTE: Disabled reactive mapAlarmFilter application here because it can
   // create recursive grid/filter update loops under rapid state sync updates.
-useEffect(() => {
-  const isTargetGrid =
-    (screenFlag === gotoConstants.HOME && props.gridName === 'alarmCarrier') ||
-    (screenFlag === gotoConstants.MAP && props.gridName === 'mapGrid')
+  useEffect(() => {
+    const isTargetGrid =
+      (screenFlag === gotoConstants.HOME && props.gridName === 'alarmCarrier') ||
+      (screenFlag === gotoConstants.MAP && props.gridName === 'mapGrid')
 
-  if (!isTargetGrid) return
+    if (!isTargetGrid) return
 
-  const api = params?.api || gridRef?.current?.api
-  if (!api) return
+    const api = params?.api || gridRef?.current?.api
+    if (!api) return
 
-  const wasGroupByCellNameChecked = previousGroupByCellNameRef.current === true
-  previousGroupByCellNameRef.current = props.groupByCellName
+    const wasGroupByCellNameChecked = previousGroupByCellNameRef.current === true
+    previousGroupByCellNameRef.current = props.groupByCellName
 
-  const currentState = api.getColumnState() || []
-  const cellNameColumns = currentState.filter((column) => column.colId === 'cell_name')
-  const groupedColumnsToUnhide = currentState.filter(
-    (column) => column?.rowGroup === true || typeof column?.rowGroupIndex === 'number'
-  )
-  if (props.groupByCellName) {
-    if(wasGroupByCellNameChecked && props.skipUngroupOnGroupByCellNameUncheck) return
-    if (cellNameColumns.length === 0) return
-
-    const findColumnByAliases = (aliases) =>
-      currentState.find((column) => aliases.includes(column?.colId))
-    const sortPriorityColumns = (parentProps.network === '5G'
-      ? [findColumnByAliases(['gNB']), findColumnByAliases(['Sector_5G']), findColumnByAliases(['Carrier_5G'])]
-      : [findColumnByAliases(['eNB']), findColumnByAliases(['Sector_4G']), findColumnByAliases(['Carrier_4G'])]
+    const currentState = api.getColumnState() || []
+    const cellNameColumns = currentState.filter((column) => column.colId === 'cell_name')
+    const groupedColumnsToUnhide = currentState.filter(
+      (column) => column?.rowGroup === true || typeof column?.rowGroupIndex === 'number'
     )
-      .filter(Boolean)
-      .filter((column, index, columns) => columns.findIndex((entry) => entry.colId === column.colId) === index)
-      
-    const nextState = cellNameColumns.map((column) => ({
-      colId: column.colId,
-      rowGroup: true,
-      rowGroupIndex: 0,
-      hide: true,
-      sort: 'desc',
-      sortIndex: 0
-    }))
+    if (props.groupByCellName) {
+      if (wasGroupByCellNameChecked && props.skipUngroupOnGroupByCellNameUncheck) return
+      if (cellNameColumns.length === 0) return
 
-    const additionalSortState = sortPriorityColumns.map((column, index) => ({
-      colId: column.colId,
-      sort: 'desc',
-      sortIndex: index + 1
-    }))
+      const findColumnByAliases = (aliases) => currentState.find((column) => aliases.includes(column?.colId))
+      const sortPriorityColumns = (
+        parentProps.network === '5G'
+          ? [findColumnByAliases(['gNB']), findColumnByAliases(['Sector_5G']), findColumnByAliases(['Carrier_5G'])]
+          : [findColumnByAliases(['eNB']), findColumnByAliases(['Sector_4G']), findColumnByAliases(['Carrier_4G'])]
+      )
+        .filter(Boolean)
+        .filter((column, index, columns) => columns.findIndex((entry) => entry.colId === column.colId) === index)
 
-    api.applyColumnState({
-      defaultState: {
-        rowGroup: false,
-        rowGroupIndex: null,
-        sort: null
-      },
-      state: [...nextState, ...additionalSortState]
-    })
+      const nextState = cellNameColumns.map((column) => ({
+        colId: column.colId,
+        rowGroup: true,
+        rowGroupIndex: 0,
+        hide: true,
+        sort: 'desc',
+        sortIndex: 0
+      }))
 
-    const autoSizeTargetAliases = parentProps.network === '5G' ? 
-    ['gNB','Sector_5G', 'Carrier_5G','cell_name'] :
-    ['eNB','Sector_4G','Carrier_4G','cell_name']
-    const allGridColumnIds = api.getAllGridColumns?.().map((column) => column.getColId()) || []
-    const columnsToAutoSize = allGridColumnIds.filter((colId) => autoSizeTargetAliases.includes(colId))
-    if (columnsToAutoSize.length > 0) {
-      api.autoSizeColumns(columnsToAutoSize)
-    }
+      const additionalSortState = sortPriorityColumns.map((column, index) => ({
+        colId: column.colId,
+        sort: 'desc',
+        sortIndex: index + 1
+      }))
 
-    api.expandAll()
-  } else {
-    if (props.skipUngroupOnGroupByCellNameUncheck) return
-    if (!wasGroupByCellNameChecked) return
-
-    api.applyColumnState({
-      defaultState: {
-        rowGroup: false,
-        rowGroupIndex: null,
-        sort: null
-      }
-    })
-
-    if (groupedColumnsToUnhide.length > 0) {
       api.applyColumnState({
-        state: groupedColumnsToUnhide.map((column) => ({
-          colId: column.colId,
-          hide: false,
+        defaultState: {
           rowGroup: false,
           rowGroupIndex: null,
           sort: null
-        }))
+        },
+        state: [...nextState, ...additionalSortState]
       })
-    }
-  }
 
-}, [
-  screenFlag,
-  props.gridName,
-  props.groupByCellName,
-  props.skipUngroupOnGroupByCellNameUncheck,
-  params,
-])
+      const autoSizeTargetAliases =
+        parentProps.network === '5G'
+          ? ['gNB', 'Sector_5G', 'Carrier_5G', 'cell_name']
+          : ['eNB', 'Sector_4G', 'Carrier_4G', 'cell_name']
+      const allGridColumnIds = api.getAllGridColumns?.().map((column) => column.getColId()) || []
+      const columnsToAutoSize = allGridColumnIds.filter((colId) => autoSizeTargetAliases.includes(colId))
+      if (columnsToAutoSize.length > 0) {
+        api.autoSizeColumns(columnsToAutoSize)
+      }
+
+      api.expandAll()
+    } else {
+      if (props.skipUngroupOnGroupByCellNameUncheck) return
+      if (!wasGroupByCellNameChecked) return
+
+      api.applyColumnState({
+        defaultState: {
+          rowGroup: false,
+          rowGroupIndex: null,
+          sort: null
+        }
+      })
+
+      if (groupedColumnsToUnhide.length > 0) {
+        api.applyColumnState({
+          state: groupedColumnsToUnhide.map((column) => ({
+            colId: column.colId,
+            hide: false,
+            rowGroup: false,
+            rowGroupIndex: null,
+            sort: null
+          }))
+        })
+      }
+    }
+  }, [
+    screenFlag,
+    props.gridName,
+    props.groupByCellName,
+    props.skipUngroupOnGroupByCellNameUncheck,
+    params,
+    parentProps?.currentView?.viewname
+  ])
 
   useEffect(() => {
     screenFlag === gotoConstants.MAP && setMapAlarmFilter()
@@ -2263,7 +2261,7 @@ useEffect(() => {
 
         if (region.includes('ECDS')) {
           subMenuList.push(...ecdsDHsubmenuList)
-        }  else if(!(region.includes('MNI') && parentProps?.vendor === 'MNI')) {
+        }  else if(!(region.includes('MNI')) && props.vendor === 'MNI') {
              subMenuList.push(...dmcDHsubmenuList)
              if(params?.node?.data?.eNB != null && params?.node?.data?.eNB != ''){
                 subMenuList.push(...anchorMatrixList)
@@ -2271,7 +2269,7 @@ useEffect(() => {
         } else {
           subMenuList.push(...DHsubmenuList)
         }
-        
+
         if (params?.node?.data?.eNB !== null && params?.node?.data?.eNB !== '') {
           subMenuList.push(...handOverMatrixList)
         }
@@ -2449,7 +2447,9 @@ useEffect(() => {
         }
         menuList.push({
           name: 'Expire to Historic Notes',
-          disabled: parentProps.vendor === 'ANPD' || !(params?.node?.data?.Notes && params.node.data.Notes.toString().trim() !== ''),
+          disabled:
+            parentProps.vendor === 'ANPD' ||
+            !(params?.node?.data?.Notes && params.node.data.Notes.toString().trim() !== ''),
           tooltip:
             params?.node?.data?.Notes && params.node.data.Notes.toString().trim() !== ''
               ? 'Move this note to Historic Notes'
@@ -2597,7 +2597,10 @@ useEffect(() => {
         if (parentProps.vendor === 'MNI' || parentProps.vendor === 'ECDS') {
           menuList.push({
             name: 'KPI Drilldown to Query',
-            disabled: !canDrillDownKpiToQuery(parentProps.vendor, params?.column?.colId, params?.value),
+            disabled:
+              parentProps.vendor === 'MNI'
+                ? !MNIDrillDownKPI.includes(params?.column?.colId) || params?.value === 0
+                : !ECDSDrillDownKPI.includes(params?.column?.colId) || params?.value === 0,
             action: () => {
               const network =
                 props.api?.current?.props?.parentProps?.network ??
@@ -2617,11 +2620,16 @@ useEffect(() => {
               }
               obj = JSON.stringify(reqobj)
               dropByCacheKey('/Query')
-              if (
-                (isEcdsHomeRoute(window.location.pathname) || isEcdsMapRoute(window.location.pathname)) &&
-                canDrillDownKpiToQuery(parentProps.vendor, params?.column?.colId, params?.value)
-              ) {
-                localStorage.setItem('kpiQueryDrillDown', params?.column?.colId)
+              if (isEcdsHomeRoute(window.location.pathname) || isEcdsMapRoute(window.location.pathname)) {
+                if (parentProps.vendor === 'MNI') {
+                  if (params?.value !== 0 && MNIDrillDownKPI.includes(params?.column?.colId)) {
+                    localStorage.setItem('kpiQueryDrillDown', params?.column?.colId)
+                  }
+                } else {
+                  if (params?.value !== 0 && ECDSDrillDownKPI.includes(params?.column?.colId)) {
+                    localStorage.setItem('kpiQueryDrillDown', params?.column?.colId)
+                  }
+                }
               }
               localStorage.setItem('QuerySectorDetails', obj)
               props?.history?.push({
@@ -3189,20 +3197,10 @@ useEffect(() => {
               getActionName.toLocaleLowerCase() === 'anpdquery' ||
               getActionName.toLocaleLowerCase() === 'anpdhome'
             ) {
-              const rawMktenbanpd =
-                [Market_5G] +
-                '.' +
-                [gNB]+
-                '.' +
-                [DU] +
-                '.' +
-                [Sector_5G] +
-                '.' +
-                [Carrier_5G]
+              const rawMktenbanpd = [Market_5G] + '.' + [gNB] + '.' + [DU] + '.' + [Sector_5G] + '.' + [Carrier_5G]
               // Notes grid rows hold raw gNB/DU values (e.g. 70.2.1.1.3); send the padded
               // carrier key (e.g. 70.0002.0001.1.3) like the other ANPD grids do
-              const mktenbanpd =
-                screenFlag === gotoConstants.NOTESGRID ? formatIpString(rawMktenbanpd) : rawMktenbanpd
+              const mktenbanpd = screenFlag === gotoConstants.NOTESGRID ? formatIpString(rawMktenbanpd) : rawMktenbanpd
               if (
                 location.pathname.toLocaleLowerCase() === '/anpdhome' ||
                 location.pathname.toLocaleLowerCase() === '/anpdmap'
@@ -3239,9 +3237,8 @@ useEffect(() => {
                 const gotoObj = {
                   mktGnbDuSectorCarrier: mktenbanpd,
                   Region:
-                    props.parentProps?.ANPDRegionValueLabelList?.filter(
-                      (e) => e.label === selectedRegionFromGoto[0]
-                    )[0]?.value ||
+                    props.parentProps?.ANPDRegionValueLabelList?.filter((e) => e.label === selectedRegionFromGoto[0])[0]
+                      ?.value ||
                     props.parentProps?.anpdDataSourceRegion ||
                     props.parentProps?.currentView?.view?.anpdRegion
                 }
@@ -3500,31 +3497,51 @@ useEffect(() => {
             // UnifiedStatDataScreen expects: mktEnbSectorCarrier (4G) or mktGnbDUSectorCarrier (5G)
             let stateKey = ''
             let stateValue = ''
-            
+
             if (typeof reqobj === 'string') {
               stateValue = reqobj
             } else if (typeof reqobj === 'object' && reqobj) {
               // If reqobj is an object, convert to carrier key string
               if (network === '4G' || network === gotoConstants.FOURG) {
-                if (reqobj.Market_4G !== undefined && reqobj.eNB !== undefined && reqobj.Sector_4G !== undefined && reqobj.Carrier_4G !== undefined) {
+                if (
+                  reqobj.Market_4G !== undefined &&
+                  reqobj.eNB !== undefined &&
+                  reqobj.Sector_4G !== undefined &&
+                  reqobj.Carrier_4G !== undefined
+                ) {
                   stateValue = reqobj.Market_4G + '.' + reqobj.eNB + '.' + reqobj.Sector_4G + '.' + reqobj.Carrier_4G
                 }
               } else if (network === '5G' || network === gotoConstants.FIVEG) {
-                if (reqobj.Market_5G !== undefined && reqobj.gNB !== undefined && reqobj.DU !== undefined && reqobj.Sector_5G !== undefined && reqobj.Carrier_5G !== undefined) {
-                  stateValue = reqobj.Market_5G + '.' + reqobj.gNB + '.' + reqobj.DU + '.' + reqobj.Sector_5G + '.' + reqobj.Carrier_5G
+                if (
+                  reqobj.Market_5G !== undefined &&
+                  reqobj.gNB !== undefined &&
+                  reqobj.DU !== undefined &&
+                  reqobj.Sector_5G !== undefined &&
+                  reqobj.Carrier_5G !== undefined
+                ) {
+                  stateValue =
+                    reqobj.Market_5G +
+                    '.' +
+                    reqobj.gNB +
+                    '.' +
+                    reqobj.DU +
+                    '.' +
+                    reqobj.Sector_5G +
+                    '.' +
+                    reqobj.Carrier_5G
                 }
               }
             }
-            
+
             // Set the appropriate carrier filter key based on technology
             if (network === '4G' || network === gotoConstants.FOURG) {
               stateKey = 'mktEnbSectorCarrier'
             } else if (network === '5G' || network === gotoConstants.FIVEG) {
               stateKey = 'mktGnbDUSectorCarrier'
             }
-            
+
             obj = JSON.stringify({ [stateKey]: stateValue })
-            
+
             // we need a check when coming from query screen as tech could change
             const currentTech =
               parentProps?.network || parentProps?.currentView?.view?.technology || parentProps?.currentView?.technology
@@ -3558,8 +3575,10 @@ useEffect(() => {
             obj = reqobj
           } else if (name === gotoConstants.GENERICGRAPHING) {
             localStorage.setItem(gotoConstants.GENERICGRAPHINGNETWORKDETAILS, network)
-            // parentProps.network is the grid's tech (Statistics has both 4G/5G grids), not the app tech, so always sync
-            if (parentProps?.setTechnology) {
+            // we need a check when coming from query screen as tech could change
+            const currentTech =
+              parentProps?.network || parentProps?.currentView?.view?.technology || parentProps?.currentView?.technology
+            if (currentTech && currentTech !== network && parentProps.setTechnology) {
               parentProps.setTechnology(network)
             }
             obj = reqobj
@@ -3590,12 +3609,32 @@ useEffect(() => {
               if (!newObj.carrier_key) {
                 let carrier_key = ''
                 if (network === '4G' || network === gotoConstants.FOURG) {
-                  if (newObj.Market_4G !== undefined && newObj.eNB !== undefined && newObj.Sector_4G !== undefined && newObj.Carrier_4G !== undefined) {
+                  if (
+                    newObj.Market_4G !== undefined &&
+                    newObj.eNB !== undefined &&
+                    newObj.Sector_4G !== undefined &&
+                    newObj.Carrier_4G !== undefined
+                  ) {
                     carrier_key = newObj.Market_4G + '.' + newObj.eNB + '.' + newObj.Sector_4G + '.' + newObj.Carrier_4G
                   }
                 } else if (network === '5G' || network === gotoConstants.FIVEG) {
-                  if (newObj.Market_5G !== undefined && newObj.gNB !== undefined && newObj.DU !== undefined && newObj.Sector_5G !== undefined && newObj.Carrier_5G !== undefined) {
-                    carrier_key = newObj.Market_5G + '.' + newObj.gNB + '.' + newObj.DU + '.' + newObj.Sector_5G + '.' + newObj.Carrier_5G
+                  if (
+                    newObj.Market_5G !== undefined &&
+                    newObj.gNB !== undefined &&
+                    newObj.DU !== undefined &&
+                    newObj.Sector_5G !== undefined &&
+                    newObj.Carrier_5G !== undefined
+                  ) {
+                    carrier_key =
+                      newObj.Market_5G +
+                      '.' +
+                      newObj.gNB +
+                      '.' +
+                      newObj.DU +
+                      '.' +
+                      newObj.Sector_5G +
+                      '.' +
+                      newObj.Carrier_5G
                   }
                 }
                 newObj['carrier_key'] = carrier_key
@@ -3611,7 +3650,7 @@ useEffect(() => {
             // Ensure obj is a string for localStorage
             const objToStore = typeof obj === 'string' ? obj : JSON.stringify(obj)
             localStorage.setItem(item, objToStore)
-            
+
             // For Statistics screen, pass the parsed state object directly (not wrapped in item key)
             // UnifiedStatDataScreen expects: { mktEnbSectorCarrier: "..." } or { mktGnbDUSectorCarrier: "..." }
             if (name === gotoConstants.STATISTICS) {
@@ -4274,7 +4313,9 @@ useEffect(() => {
       }
     } else if (params.api) {
       params.api.updateGridOptions({
-        headerHeight: localHeaderSettings.get(headerSettingsKey)?.headerHeight ?? props.headerHeight ?? 90
+        headerHeight: isMarketTrendGrid
+          ? 50
+          : localHeaderSettings.get(headerSettingsKey)?.headerHeight ?? props.headerHeight ?? 90
       })
     }
   }
