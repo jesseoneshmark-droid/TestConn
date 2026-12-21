@@ -343,9 +343,28 @@ export class QueryFilters extends Component {
     this.pendingParentUpdates = new Map()
     this.debouncedFlushParentUpdates = _.debounce(this.flushParentUpdates, 300)
     const currentView = this.props.currentView || {}
+    const initialConditions =
+      this.props.queryViewFilterConditions ||
+      currentView?.conditions ||
+      currentView?.view?.conditions ||
+      {}
+    const initialGeoLocation = Array.isArray(initialConditions?.geoLocation)
+      ? initialConditions.geoLocation.join(', ')
+      : initialConditions?.geoLocation || ''
+    const initialGeoLocationBox =
+      typeof initialConditions?.geoLocationBox === 'boolean'
+        ? initialConditions.geoLocationBox
+        : Boolean(initialGeoLocation && String(initialGeoLocation).trim() !== '')
+
     this.state = {
       isApiLoading: false,
-      conditions: this.props.queryViewFilterConditions,
+      conditions: {
+        ...initialConditions,
+        ...(initialGeoLocation ? { geoLocation: initialGeoLocation } : {}),
+        ...(initialGeoLocationBox ? { geoLocationBox: true } : {})
+      },
+      geoLocationBox: initialGeoLocationBox,
+      fwa_violator: Boolean(initialConditions?.fwa_violator),
       timeFrame: this.props.queryTimeFrame || 'last60min',
       timeZone: this.props.queryTimeZone,
       timeInterval: [],
@@ -442,6 +461,11 @@ export class QueryFilters extends Component {
         this.props.setOnly911Calls(false)
       } else if (filterKey === 'only_5G_SA') {
         this.props.set5gSAonlyValue(false)
+      } else if (filterKey === 'geoLocationBox') {
+        conditions.geoLocationBox = false
+        this.setState({ conditions })
+        this.props.updateView('conditions', conditions)
+        this.props.setQueryFilterConditions(conditions)
       }
     } else {
       delete conditions[filterKey]
@@ -506,6 +530,8 @@ export class QueryFilters extends Component {
       this.props.noSipValueReducer ||
       this.props.only911CallsReducer ||
       this.props.only5gSAReducer ||
+      this.state.geoLocationBox ||
+      this.state.fwa_violator ||
       (this.state.timeInterval && this.state.timeInterval.length > 0)
     )
   }
@@ -545,15 +571,9 @@ export class QueryFilters extends Component {
     this.fetchMarketOptions5G()
     if (this.props.carrier_key) {
       const obj = { mktEnbSectorCarrier: this.props.carrier_key }
-      this.setState({ conditions: { mktEnbSectorCarrier: this.props.carrier_key }, disableGetData: false })
+      this.setState({ conditions: { mktEnbSectorCarrier: this.props.carrier_key } })
       this.props.setQueryFilterConditions(obj)
       this.props.updateView('conditions', obj)
-      // KPI Drilldown remounts this panel once the carrier key arrives, which skips the
-      // QuerySectorDetails submit below. Run Get Data on the instance that stays mounted.
-      if (localStorage.getItem('kpiQueryDrillDown')) {
-        this.props.updateView('timeFrame', 'last60min')
-        this.scheduleDrilldownQuerySubmit(true)
-      }
       return
     }
     // if (
@@ -576,8 +596,35 @@ export class QueryFilters extends Component {
 
     //   this.setState({ conditions: conditions })
     // }
-    if (Object.keys(this.props.queryViewFilterConditions).length > 0) {
-      this.setState({ conditions: this.props.queryViewFilterConditions })
+    const viewConditions = this.getSavedViewConditions(this.props.currentView)
+    const mergedInitialConditions = {
+      ...viewConditions,
+      ...(this.props.queryViewFilterConditions || {})
+    }
+
+    if (Object.keys(mergedInitialConditions).length > 0) {
+      let geoLocationVal = mergedInitialConditions.geoLocation
+      if (Array.isArray(geoLocationVal)) {
+        geoLocationVal = geoLocationVal.join(', ')
+      }
+      const hasGeoBox =
+        typeof mergedInitialConditions.geoLocationBox === 'boolean'
+          ? mergedInitialConditions.geoLocationBox
+          : Boolean(geoLocationVal && String(geoLocationVal).trim() !== '')
+
+      const normalizedConditions = {
+        ...mergedInitialConditions,
+        ...(geoLocationVal ? { geoLocation: geoLocationVal } : {}),
+        geoLocationBox: hasGeoBox
+      }
+
+      this.setState({
+        conditions: normalizedConditions,
+        geoLocationBox: hasGeoBox,
+        fwa_violator: Boolean(normalizedConditions.fwa_violator)
+      })
+      this.props.setQueryFilterConditions(normalizedConditions)
+      this.props.updateView('conditions', normalizedConditions)
     }
 
     if (this.props.additionalColumns.length !== 0) {
@@ -671,25 +718,23 @@ export class QueryFilters extends Component {
       if (inputCondition['Subscriber_MSISDN']) {
         localStorage.setItem('showCPNIDialog', true)
       }
-      const isKpiQueryDrillDown = Boolean(localStorage.getItem('kpiQueryDrillDown'))
-      const carrierCondition = isKpiQueryDrillDown ? this.buildDrilldownCarrierCondition(inputCondition) : null
-      const nextConditions = carrierCondition ? { ...inputCondition, ...carrierCondition } : inputCondition
-      this.setState({ conditions: nextConditions, disableGetData: false })
-      this.props.setQueryFilterConditions(nextConditions)
-      this.props.updateView('conditions', nextConditions)
+      this.setState({ conditions: inputCondition, disableGetData: false })
+      this.props.setQueryFilterConditions(inputCondition)
+      this.props.updateView('conditions', inputCondition)
       this.props.updateView('timeFrame', 'last60min')
-      this.scheduleDrilldownQuerySubmit(isKpiQueryDrillDown)
+      this.props.setGoToFlag(true)
+      setTimeout(() => {
+        this.onSubmit()
+        this.props.setGoToFlag(false)
+        this.props.setResetGridGoto(true)
+      }, 7000)
     }
 
-    if (this.props?.viewName === '' || this.props?.viewName === undefined || this.isChartKpiDrillDown()) {
+    if (this.props?.viewName === '' || this.props?.viewName === undefined) {
       this.setChartgotoData()
     }
-    if (!this.isChartKpiDrillDown() && !localStorage.getItem('kpiQueryDrillDown')) {
-      this.props.updateView('timeFrame', this.props?.currentView?.timeFrame || 'last60min')
-    }
-    if (!this.isChartKpiDrillDown()) {
-      this.setSpecificInterval()
-    }
+    this.props.updateView('timeFrame', this.props?.currentView?.timeFrame || 'last60min')
+    this.setSpecificInterval()
     //On first load, make sure default timezone is set
     const sessionStorageTimezone = window.sessionStorage.getItem('timezoneselected')
     if (
@@ -768,12 +813,13 @@ export class QueryFilters extends Component {
         this.props.setRootOnlyDevice(rootDeviceBool)
         this.props.updateView('rootOnlyDevices', rootDeviceBool)
       }
+      const existingGeoAndFwa = _.pick(this.state.conditions || {}, ['geoLocation', 'geoLocationBox', 'fwa_violator'])
       let conditions
       if (technology === '4G') {
-        conditions = { mktEnbSectorCarrier: market }
+        conditions = { ...existingGeoAndFwa, mktEnbSectorCarrier: market }
         this.onChangeMarketDropdown4G(markets)
       } else if (technology === '5G') {
-        conditions = { mktGnbDuSectorCarrier: market }
+        conditions = { ...existingGeoAndFwa, mktGnbDuSectorCarrier: market }
         this.onChangeMarketDropdown5G(markets)
       }
       this.props.setQueryFilterConditions(conditions)
@@ -1147,75 +1193,14 @@ export class QueryFilters extends Component {
     )
   }
 
-  buildDrilldownCarrierCondition = (inputCondition) => {
-    if (!inputCondition || typeof inputCondition !== 'object') return null
-    if (inputCondition.mktGnbDuSectorCarrier) {
-      return { mktGnbDuSectorCarrier: inputCondition.mktGnbDuSectorCarrier }
-    }
-    if (inputCondition.mktEnbSectorCarrier) {
-      return { mktEnbSectorCarrier: inputCondition.mktEnbSectorCarrier }
-    }
-    if (inputCondition.carrier_key) {
-      return { mktEnbSectorCarrier: String(inputCondition.carrier_key).split('_').join('.') }
-    }
-    const has4G =
-      inputCondition.Market_4G !== undefined && inputCondition.Market_4G !== null && inputCondition.Market_4G !== ''
-    if (has4G) {
-      return {
-        mktEnbSectorCarrier: [
-          inputCondition.Market_4G,
-          inputCondition.eNB,
-          inputCondition.Sector_4G,
-          inputCondition.Carrier_4G
-        ].join('.')
-      }
-    }
-    const has5G =
-      inputCondition.Market_5G !== undefined && inputCondition.Market_5G !== null && inputCondition.Market_5G !== ''
-    if (has5G) {
-      return {
-        mktEnbSectorCarrier: [
-          inputCondition.Market_5G,
-          inputCondition.gNB,
-          inputCondition.DU,
-          inputCondition.Sector_5G,
-          inputCondition.Carrier_5G
-        ].join('.')
-      }
-    }
-    return null
-  }
-
-  readDrilldownCarrierCondition = () => {
-    let stored = null
-    try {
-      const raw = localStorage.getItem('QuerySectorDetails')
-      stored = raw ? JSON.parse(raw) : null
-    } catch (e) {
-      stored = null
-    }
-    return (
-      this.buildDrilldownCarrierCondition(stored) ||
-      (this.props.carrier_key ? { mktEnbSectorCarrier: this.props.carrier_key } : null)
-    )
-  }
-
   componentDidUpdate(prevProps, prevState) {
     if (prevProps.journeyResetToken !== this.props.journeyResetToken && this.props.journeyResetToken > 0) {
       this.setState({ getSubscriberJourney: false, show4GSectorLayer: false, show5GSectorLayer: false })
     }
     if (prevProps.carrier_key !== this.props.carrier_key) {
-      const isKpiQueryDrillDown = Boolean(localStorage.getItem('kpiQueryDrillDown'))
-      const obj = isKpiQueryDrillDown
-        ? { ...(this.state.conditions || {}), mktEnbSectorCarrier: this.props.carrier_key }
-        : { mktEnbSectorCarrier: this.props.carrier_key }
-      this.setState({ conditions: obj, disableGetData: false })
+      const obj = { mktEnbSectorCarrier: this.props.carrier_key }
       this.props.setQueryFilterConditions(obj)
       this.props.updateView('conditions', obj)
-      if (isKpiQueryDrillDown) {
-        this.props.updateView('timeFrame', 'last60min')
-        this.scheduleDrilldownQuerySubmit(true)
-      }
       return
     }
     // if (
@@ -1405,22 +1390,29 @@ export class QueryFilters extends Component {
           }
           this.setState({ conditions: inputCondition })
           this.props.setQueryFilterConditions(inputCondition)
+          localStorage.removeItem('chartGotoMarket'), localStorage.removeItem('chartGotoNetwork')
           this.props.setGoToFlag(true)
-          if (this.isChartKpiDrillDown()) {
-            this.applyChartDrilldownTime()
-            this.scheduleChartDrilldownQuerySubmit()
-            Object.assign(getCondition, inputCondition)
-          } else {
-            localStorage.removeItem('chartGotoMarket'), localStorage.removeItem('chartGotoNetwork')
-            setTimeout(() => {
-              this.onSubmit()
-              this.props.setGoToFlag(false)
-            }, 2000)
-          }
+          setTimeout(() => {
+            this.onSubmit()
+            this.props.setGoToFlag(false)
+          }, 2000)
         }
+        if (Array.isArray(getCondition.geoLocation)) {
+          getCondition.geoLocation = getCondition.geoLocation.join(', ')
+        }
+        const hasGeoText = Boolean(getCondition.geoLocation && String(getCondition.geoLocation).trim() !== '')
+        const isGeoBoxEnabled =
+          typeof getCondition.geoLocationBox === 'boolean' ? getCondition.geoLocationBox : hasGeoText
+
+        getCondition.geoLocationBox = isGeoBoxEnabled
+
         this.props.updateView('conditions', getCondition)
         this.props.setQueryFilterConditions(getCondition)
-        this.setState({ conditions: getCondition })
+        this.setState({
+          conditions: getCondition,
+          geoLocationBox: isGeoBoxEnabled,
+          fwa_violator: Boolean(getCondition.fwa_violator)
+        })
       }
     }
 
@@ -1624,30 +1616,37 @@ export class QueryFilters extends Component {
     }
     // Check if conditions changed from parent
     if (prevProps.queryViewFilterConditions !== this.props.queryViewFilterConditions) {
-      const newConditions = this.props.queryViewFilterConditions
+      const newConditions = this.props.queryViewFilterConditions || {}
+      let geoLocationConverted = newConditions.geoLocation
+      if (Array.isArray(geoLocationConverted)) {
+        geoLocationConverted = geoLocationConverted.join(', ')
+      }
 
-      if (newConditions.geoLocation && newConditions.geoLocation !== this.state.conditions.geoLocation) {
-        // Update local state to reflect the new geo location
-        let geoLocationConverted = newConditions.geoLocation
-        if (Array.isArray(geoLocationConverted)) {
-          geoLocationConverted = geoLocationConverted.join(', ')
-        }
-        const updatedConditions = {
-          ...this.state.conditions,
-          geoLocation: geoLocationConverted
-          // Don't update geoLocationBox checkbox
-        }
+      const nextGeoLocationBox =
+        typeof newConditions.geoLocationBox === 'boolean'
+          ? newConditions.geoLocationBox
+          : Boolean(geoLocationConverted && String(geoLocationConverted).trim() !== '')
 
-        this.setState({ conditions: updatedConditions })
-      } else if (!newConditions.geoLocation && this.state.conditions.geoLocation) {
-        // geoLocation was removed from parent — sync removal to local state
-        this.setState((prevState) => {
-          const updated = { ...prevState.conditions }
-          delete updated.geoLocation
-          delete updated.geoLocationBox
-          delete updated.fwa_violator
-          return { conditions: updated, geoLocationBox: false, fwa_violator: false }
-        })
+      const nextFwaViolator =
+        typeof newConditions.fwa_violator === 'boolean'
+          ? newConditions.fwa_violator
+          : Boolean(this.state.fwa_violator)
+
+      if (
+        geoLocationConverted !== this.state.conditions.geoLocation ||
+        nextGeoLocationBox !== this.state.geoLocationBox ||
+        nextFwaViolator !== this.state.fwa_violator
+      ) {
+        this.setState((prevState) => ({
+          conditions: {
+            ...prevState.conditions,
+            ...(geoLocationConverted !== undefined ? { geoLocation: geoLocationConverted } : {}),
+            geoLocationBox: nextGeoLocationBox,
+            fwa_violator: nextFwaViolator
+          },
+          geoLocationBox: nextGeoLocationBox,
+          fwa_violator: nextFwaViolator
+        }))
       }
     }
 
@@ -1704,10 +1703,6 @@ export class QueryFilters extends Component {
   }
 
   componentWillUnmount() {
-    if (this.pendingQuerySubmitTimer) {
-      clearTimeout(this.pendingQuerySubmitTimer)
-      this.pendingQuerySubmitTimer = null
-    }
     this.debouncedSyncQueryBuilderToFilters.cancel()
     this.cancelParentUpdates()
     this.onClearFilter()
@@ -1770,131 +1765,17 @@ export class QueryFilters extends Component {
         }
       }
       this.props.updateView('conditions', inputCondition)
-      this.setState({ conditions: inputCondition, disableGetData: false })
+      this.setState({ conditions: inputCondition })
       this.props.setQueryFilterConditions(inputCondition)
+      this.props.updateView('timeFrame', 'last60min')
       this.props.setGoToFlag(true)
 
-      if (this.isChartKpiDrillDown()) {
-        this.applyChartDrilldownTime()
-        this.scheduleChartDrilldownQuerySubmit()
-      } else {
-        this.props.updateView('timeFrame', 'last60min')
-        setTimeout(() => {
-          // this.handleGetData()
-          this.props.setGoToFlag(false)
-          localStorage.removeItem('chartGotoMarket'), localStorage.removeItem('chartGotoNetwork')
-        }, 2000)
-      }
+      setTimeout(() => {
+        // this.handleGetData()
+        this.props.setGoToFlag(false)
+        localStorage.removeItem('chartGotoMarket'), localStorage.removeItem('chartGotoNetwork')
+      }, 2000)
     }
-  }
-
-  isChartKpiDrillDown = () =>
-    Boolean(localStorage.getItem('kpiQueryDrillDown') || localStorage.getItem('kpiQueryDrillDownMkt'))
-
-  getChartKpiDrillDownName = () =>
-    String(localStorage.getItem('kpiQueryDrillDown') || localStorage.getItem('kpiQueryDrillDownMkt') || '').trim()
-
-  buildMarketTrendMinuteInterval = () => {
-    const raw = String(localStorage.getItem('chartGotoTimestamp') || '').trim()
-    if (!raw) return null
-
-    const dateTime = moment(raw, ['YYYY-MM-DD HH:mm:ss', 'YYYY-MM-DD HH:mm', 'YYYY-MM-DDTHH:mm:ss'], true)
-    let minute
-    if (dateTime.isValid()) {
-      minute = dateTime.clone()
-    } else {
-      const timeOnly = moment(raw, ['HH:mm', 'H:mm', 'HH:mm:ss'], true)
-      if (!timeOnly.isValid()) return null
-      minute = moment()
-        .hour(timeOnly.hour())
-        .minute(timeOnly.minute())
-        .second(0)
-        .millisecond(0)
-      if (minute.isAfter(moment())) {
-        minute.subtract(1, 'day')
-      }
-    }
-
-    return [minute.clone().startOf('minute'), minute.clone().startOf('minute').add(59, 'seconds')]
-  }
-
-  applyChartDrilldownTime = () => {
-    const minuteInterval =
-      localStorage.getItem('kpiQueryDrillDownMkt') ? this.buildMarketTrendMinuteInterval() : null
-
-    if (minuteInterval) {
-      this.state.timeFrame = 'SpecificInterval'
-      this.state.timeInterval = minuteInterval
-      this.setState({ timeFrame: 'SpecificInterval', timeInterval: minuteInterval })
-      this.props.updateView('timeFrame', 'SpecificInterval')
-      this.props.updateView('timeInterval', minuteInterval)
-      this.props.setQueryConfigurations({
-        threshold: this.props.queryThreshold,
-        timeFrame: 'SpecificInterval',
-        timeZone: this.state.timeZone,
-        timeInterval: minuteInterval,
-        isAdhocFilter: true
-      })
-      return
-    }
-
-    this.state.timeFrame = 'last60min'
-    this.setState({ timeFrame: 'last60min' })
-    this.props.updateView('timeFrame', 'last60min')
-    this.props.setQueryConfigurations({
-      threshold: this.props.queryThreshold,
-      timeFrame: 'last60min',
-      timeZone: this.state.timeZone,
-      timeInterval: [],
-      isAdhocFilter: true
-    })
-  }
-
-  scheduleChartDrilldownQuerySubmit = () => {
-    if (this.chartKpiDrilldownFetchStarted) return
-    if (this.pendingQuerySubmitTimer) {
-      clearTimeout(this.pendingQuerySubmitTimer)
-    }
-    this.props.setGoToFlag(true)
-    this.pendingQuerySubmitTimer = setTimeout(() => {
-      this.pendingQuerySubmitTimer = null
-      this.runChartKpiDrilldownGetData()
-    }, 1500)
-  }
-
-  runChartKpiDrilldownGetData = () => {
-    if (this.chartKpiDrilldownFetchStarted) return
-    this.chartKpiDrilldownFetchStarted = true
-
-    let nextConditions = { ...(this.state.conditions || {}) }
-    try {
-      const raw = localStorage.getItem('chartGotoMarket')
-      if (raw) {
-        nextConditions = { ...nextConditions, ...JSON.parse(raw) }
-      }
-    } catch (e) {
-      // Keep the conditions already applied from the chart navigation.
-    }
-
-    this.state.conditions = nextConditions
-    this.applyChartDrilldownTime()
-    const homeGotoKpi = this.getChartKpiDrillDownName()
-    if (String(homeGotoKpi).toUpperCase().includes('FWA')) {
-      this.state.fwaChecked = true
-      this.setState({ fwaChecked: true })
-      if (this.props.setFwaValue) this.props.setFwaValue(true)
-      this.props.updateView('only_FWA', true)
-    }
-    this.setState({ conditions: nextConditions, disableGetData: false })
-    this.props.updateView('conditions', nextConditions)
-    this.props.setQueryFilterConditions(nextConditions)
-    this.handleGetData()
-    this.props.setGoToFlag(false)
-    if (this.props.setResetGridGoto) {
-      this.props.setResetGridGoto(true)
-    }
-    localStorage.removeItem('chartGotoMarket')
-    localStorage.removeItem('chartGotoNetwork')
   }
   setSpecificInterval = () => {
     if (this.props.queryTimeInterval !== '' || []) {
@@ -2751,8 +2632,7 @@ export class QueryFilters extends Component {
       only911Calls: false,
       only5gSAReducer: false,
       geoLocationBox: false,
-      selectedMarkets4G: [],
-      selectedMarkets5G: []
+      fwa_violator: false
     })
     // if (this.props.region !== 'Florida') {
     //   this.setState({ geoLocationBox: false })
@@ -3089,54 +2969,6 @@ export class QueryFilters extends Component {
     this.setState({ isApiLoading: false })
   }
 
-  scheduleDrilldownQuerySubmit = (isKpiQueryDrillDown) => {
-    if (isKpiQueryDrillDown && this.kpiDrilldownFetchStarted) return
-    if (this.pendingQuerySubmitTimer) {
-      clearTimeout(this.pendingQuerySubmitTimer)
-    }
-    this.props.setGoToFlag(true)
-    // KPI drilldown uses the Get Data button path. The shorter wait lets the saved
-    // view filters land in state first. Other carrier jumps keep the existing submit.
-    const delay = isKpiQueryDrillDown ? 1500 : 7000
-    this.pendingQuerySubmitTimer = setTimeout(() => {
-      this.pendingQuerySubmitTimer = null
-      if (isKpiQueryDrillDown) {
-        this.runKpiDrilldownGetData()
-      } else {
-        this.onSubmit()
-        this.props.setGoToFlag(false)
-        if (this.props.setResetGridGoto) {
-          this.props.setResetGridGoto(true)
-        }
-      }
-    }, delay)
-  }
-
-  runKpiDrilldownGetData = () => {
-    if (this.kpiDrilldownFetchStarted) return
-    this.kpiDrilldownFetchStarted = true
-    const carrierCondition = this.readDrilldownCarrierCondition()
-    const nextConditions = { ...(this.state.conditions || {}), ...(carrierCondition || {}) }
-    this.state.conditions = nextConditions
-    this.state.timeFrame = 'last60min'
-    this.setState({ conditions: nextConditions, timeFrame: 'last60min', disableGetData: false })
-    this.props.updateView('conditions', nextConditions)
-    this.props.updateView('timeFrame', 'last60min')
-    const homeGotoKpi = localStorage.getItem('kpiQueryDrillDown') || ''
-    if (String(homeGotoKpi).toUpperCase().includes('FWA')) {
-      this.state.fwaChecked = true
-      this.setState({ fwaChecked: true })
-      if (this.props.setFwaValue) this.props.setFwaValue(true)
-      this.props.updateView('only_FWA', true)
-    }
-    this.props.setQueryFilterConditions(nextConditions)
-    this.handleGetData()
-    this.props.setGoToFlag(false)
-    if (this.props.setResetGridGoto) {
-      this.props.setResetGridGoto(true)
-    }
-  }
-
   handleGetData = () => {
     this.flushParentUpdates()
     this.debouncedSyncQueryBuilderToFilters.flush()
@@ -3228,16 +3060,20 @@ export class QueryFilters extends Component {
 
   //Due to removing 4G/5G toggle, this selectes whatever condition (ENB/GNB) has value
   handleFiltersMarketEnbGnbSectorCarrierValue = (valueId) => {
+    const savedViewConditions = this.getSavedViewConditions(this.props.currentView) || {}
+    const stateConditions = this.state.conditions || {}
+
     if (valueId === 'mktEnbSectorCarrier') {
-      const marketENBCarrierKeys = this.state.conditions['mktEnbSectorCarrier']
+      const marketENBCarrierKeys = stateConditions['mktEnbSectorCarrier'] || savedViewConditions['mktEnbSectorCarrier']
       if (marketENBCarrierKeys && marketENBCarrierKeys !== '') {
         return marketENBCarrierKeys
       } else {
-        const marketGNBCarrierKeys = this.state.conditions['mktGnbDuSectorCarrier']
+        const marketGNBCarrierKeys =
+          stateConditions['mktGnbDuSectorCarrier'] || savedViewConditions['mktGnbDuSectorCarrier']
         return marketGNBCarrierKeys || ''
       }
     } else {
-      return this.state.conditions[valueId] || ''
+      return stateConditions[valueId] || savedViewConditions[valueId] || ''
     }
   }
 
@@ -4203,13 +4039,40 @@ export class QueryFilters extends Component {
 
   // With the Query Builder panel hidden, getData drops json/sql and filters on the plain Quick Filter fields.
   withQuickFilterConditions = (queryBuilderConditions = {}, quickFilterConditions = {}) => {
-    if (this.state.showQueryBuilder) return queryBuilderConditions
+    const geoPayload = {}
+    const isGeoBoxActive = Boolean(
+      typeof quickFilterConditions?.geoLocationBox === 'boolean'
+        ? quickFilterConditions.geoLocationBox
+        : this.state.geoLocationBox
+    )
+    const geoLocationVal =
+      quickFilterConditions?.geoLocation || this.state.conditions?.geoLocation || this.props.geoLocationValue
+
+    if (isGeoBoxActive) {
+      geoPayload.geoLocationBox = true
+      if (geoLocationVal && String(geoLocationVal).trim() !== '') {
+        geoPayload.geoLocation = Array.isArray(geoLocationVal) ? geoLocationVal.join(', ') : geoLocationVal
+      }
+    }
+
+    if (typeof this.state.fwa_violator === 'boolean' && this.state.fwa_violator) {
+      geoPayload.fwa_violator = true
+    }
+
+    if (this.state.showQueryBuilder) {
+      return { ...queryBuilderConditions, ...geoPayload }
+    }
+
     const ignoredKeys = new Set(this.getQueryBuilderIgnoredConditionKeys())
     const plainConditions = _.pickBy(
       quickFilterConditions || {},
-      (value, key) => !ignoredKeys.has(key) && !this.getIsQueryBuilderEmptyValue(value)
+      (value, key) =>
+        !ignoredKeys.has(key) &&
+        key !== 'geoLocation' &&
+        key !== 'fwa_violator' &&
+        !this.getIsQueryBuilderEmptyValue(value)
     )
-    return { ...plainConditions, ...queryBuilderConditions }
+    return { ...plainConditions, ...queryBuilderConditions, ...geoPayload }
   }
 
   getQueryBuilderPayloadConditions = (fallbackConditions = {}) =>
@@ -4429,7 +4292,12 @@ export class QueryFilters extends Component {
     })
 
     fieldNames.forEach((fieldName) => {
-      if (fieldName !== 'selectedMarkets4G' && fieldName !== 'selectedMarkets5G' && !networkFlagFields.has(fieldName)) {
+      if (
+        fieldName !== 'selectedMarkets4G' &&
+        fieldName !== 'selectedMarkets5G' &&
+        fieldName !== 'fwa_violator' &&
+        !networkFlagFields.has(fieldName)
+      ) {
         delete nextConditions[fieldName]
       }
     })
@@ -4515,6 +4383,14 @@ export class QueryFilters extends Component {
       previousMarkets4G,
       previousMarkets5G
     )
+    const isGeoBoxActive = Boolean(this.state.geoLocationBox)
+    mergedConditions.geoLocationBox = isGeoBoxActive
+    if (previousConditions.geoLocation && !mergedConditions.geoLocation) {
+      mergedConditions.geoLocation = previousConditions.geoLocation
+    }
+    if (typeof this.state.fwa_violator === 'boolean') {
+      mergedConditions.fwa_violator = this.state.fwa_violator
+    }
     const normalizedNetworkFlags = this.getQueryBuilderNormalizedNetworkFlags(nextNetworkFlags)
     const validationState = this.getQueryBuilderValidationState(mergedConditions)
     const disableState = this.getQueryBuilderDisableState(mergedConditions)
@@ -5911,7 +5787,7 @@ export class QueryFilters extends Component {
                                     id={each.id}
                                     autoComplete='on'
                                     placeholder={each.id === 'geoLocation' ? 'Enter HexIds' : 'Enter Value'}
-                                    value={this.props.geoLocationValue || ''}
+                                    value={this.props.geoLocationValue || this.state.conditions?.geoLocation || ''}
                                     onChange={(value) => this.onChangeFilters(value, each.id)}
                                     className={'filter-grid-text queryScreenCls'}
                                     disabled={this.state?.geoLocationBox ? false : true}
@@ -6349,9 +6225,9 @@ export class QueryFilters extends Component {
                 {GEOLOCATION_REGION.includes(this.props.region) && (
                   <div className='flex items-center gap-2'>
                     <Button
-                      variant={this.state?.fwa_violator ? undefined : 'secondary'}
+                      variant={this.state?.fwa_violator || this.state.conditions?.fwa_violator ? undefined : 'secondary'}
                       onClick={() => {
-                        const value = !this.state?.fwa_violator
+                        const value = !(this.state?.fwa_violator || this.state.conditions?.fwa_violator)
                         this.setState({ fwa_violator: value })
                         this.onChangeFilters(value, 'fwa_violator')
                       }}
@@ -6902,3 +6778,4 @@ const mapDispatchToProps = (dispatch) => {
   }
 }
 export default withRouter(connect(mapStateToProps, mapDispatchToProps)(QueryFilters))
+
