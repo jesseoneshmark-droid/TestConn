@@ -190,7 +190,6 @@ function ConfigureKpiStatData({
   const [prevDefaultMarkets, setPreviousDefaultMarkets] = useState(selectedDefaultMarkets)
   const kpiDrillDownMktValue = window.localStorage.getItem('kpiQueryDrillDownMkt')
   const [isFromStatSectorDetails, setIsFromStatSectorDetails] = useState<boolean>(false)
-  const statDrilldownApplied = useRef(false)
 
   // Single useEffect to update all refs
   useEffect(() => {
@@ -364,7 +363,7 @@ function ConfigureKpiStatData({
     }
   }, [geoFenceCKArr])
 
-  const getDefaultValue = (markets: number[], technology: string | null) => {
+  const getDefaultValue = (markets, technology) => {
     return formatMarketsForQuery(markets, technology)
   }
 
@@ -487,8 +486,7 @@ function ConfigureKpiStatData({
     const savedSectorDetails = window.localStorage.getItem('STATSECTORDETAILS') || ''
     const kpiBundling = window.localStorage.getItem('KpiBundling') || ''
     
-    if (savedSectorDetails && savedSectorDetails.trim() !== '' && !statDrilldownApplied.current) {
-        statDrilldownApplied.current = true
+    if (savedSectorDetails && savedSectorDetails.trim() !== '') {
         const parsedDetails = JSON.parse(savedSectorDetails)
         let carrierKeyValue = ''
         
@@ -500,32 +498,30 @@ function ConfigureKpiStatData({
           carrierKeyValue = parsedDetails
         }
         
-        if (carrierKeyValue) {
-          const isFwaKpi = String(kpiBundling).toUpperCase().includes('FWA')
-          const drillTechnology = carrierKeyValue.split(',')[0].trim().split('.').length >= 5 ? '5G' : '4G'
-          if (network !== drillTechnology) {
-            onToggleChanged(drillTechnology)
-          }
+        if (carrierKeyValue && currentView?.view?.setMktEnbSectorCarrier !== carrierKeyValue) {
+          
           updateView('setMktEnbSectorCarrier', carrierKeyValue)
-          updateView('setGroupENBsBy', getDefaultEnbGroupBy(drillTechnology))
           setIsFromStatSectorDetails(true)
           updateView('setSelectedGroupTimeBy', 'hour')
-
+          
           if (kpiBundling && kpiBundling.trim() !== '') {
             updateView('clientSelectedKPIs', [kpiBundling])
             updateView('selectedChartKPIs', [kpiBundling])
           }
-          if (isFwaKpi) {
-            setFwa(true)
-            updateView('fwaData', true)
-          }
-
+          
           setTimeout(() => {
             updateView('setSelectedTimeFrame', '7d')
             window.localStorage.removeItem('STATSECTORDETAILS')
             window.localStorage.removeItem('KpiBundling')
             setGotoGetData(true)
           }, 1500)
+        } else {
+           setTimeout(() => {
+            updateView('setSelectedTimeFrame', 'today')
+            window.localStorage.removeItem('STATSECTORDETAILS')
+            window.localStorage.removeItem('KpiBundling')
+          }, 500)
+         
         }
       
     }
@@ -637,8 +633,6 @@ function ConfigureKpiStatData({
 
   useEffect(() => {
     if (gotoGetData && currentView.view.clientSelectedKPIs && currentView.view.clientSelectedKPIs?.length > 0) {
-      const selectedKPIs = currentView.view.clientSelectedKPIs ?? []
-      const fwaFromSelectedKpi = selectedKPIs.some((kpi) => String(kpi).toUpperCase().includes('FWA'))
       mutate({
         vendor,
         groupENBsBy: currentView.view.setGroupENBsBy ?? getDefaultEnbGroupBy(network),
@@ -647,7 +641,7 @@ function ConfigureKpiStatData({
         selectedDays: currentView.view.setSelectedDays ?? [],
         selectedGroupTimeBy: currentView.view.setSelectedGroupTimeBy ?? 'hour',
         selectedHours: currentView.view.setSelectedHours ?? [],
-        selectedKPIs,
+        selectedKPIs: currentView.view.clientSelectedKPIs ?? [],
         selectedTimeFrame: isFromStatSectorDetails ? '7d' : (currentView.view.setSelectedTimeFrame ?? 'today'),
         timeInterval: currentView.view.setTimeInterval,
         region,
@@ -655,7 +649,7 @@ function ConfigureKpiStatData({
         username,
         maxRecords,
         setHourTimeInterval: currentView.view.setHourTimeInterval,
-        fwaData: fwaFromSelectedKpi || fwaData,
+        fwaData,
         ...(selectedMarkets.length > 0 && { marketIds: selectedMarkets })
       })
       dispatch({
@@ -773,7 +767,7 @@ function ConfigureKpiStatData({
     const [currentStart, currentEnd] = currentView.view.setTimeInterval || []
     const today = moment().endOf('day')
     let minDate = moment()
-    let maxDuration: number | null = null
+    let maxDuration = null
     if (groupTimeByVal === '1Minute' || groupTimeByVal === '5Minutes' || groupTimeByVal === '15Minutes') {
       if (
         !timeOptions1Min5MinRollup.find((option) => option.value === currentTimeFrame) &&
@@ -807,7 +801,7 @@ function ConfigureKpiStatData({
       const start = moment(currentStart)
       const end = moment(currentEnd)
       const duration = end.diff(start, 'hours')
-      if (maxDuration != null && duration > maxDuration) {
+      if (duration > maxDuration) {
         // For minute groups, set end to now and start to now - maxDuration
         let newEnd = moment()
         let newStart = moment().subtract(maxDuration, 'hours')
