@@ -216,9 +216,8 @@ class UnifiedFiltersPage {
   }
 
   select4GKPI(kpiName) {
-    // Wait for KPI selection panel to be visible
+    // The named KPI lookup below retries until it is visible.
     cy.get('body').should('contain', 'KPI')
-    cy.wait(1000)
     
     // Simple approach: directly find and select the KPI
     cy.contains(kpiName).should('be.visible').dblclick({ force: true })
@@ -256,9 +255,8 @@ class UnifiedFiltersPage {
   }
 
   select5GKPI(kpiName) {
-    // Wait for KPI selection panel to be visible
+    // The named KPI lookup below retries until it is visible.
     cy.get('body').should('contain', 'KPI')
-    cy.wait(1000)
     
     // Simple approach: directly find and select the KPI
     cy.contains(kpiName).should('be.visible').dblclick({ force: true })
