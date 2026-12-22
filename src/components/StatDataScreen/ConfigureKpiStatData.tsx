@@ -364,7 +364,7 @@ function ConfigureKpiStatData({
     }
   }, [geoFenceCKArr])
 
-  const getDefaultValue = (markets, technology) => {
+  const getDefaultValue = (markets: number[], technology: string) => {
     return formatMarketsForQuery(markets, technology)
   }
 
@@ -525,6 +525,12 @@ function ConfigureKpiStatData({
         }
         
         if (carrierKeyValue && currentView?.view?.setMktEnbSectorCarrier !== carrierKeyValue) {
+          const carrierPartCount = carrierKeyValue.split('.').length
+          if (carrierPartCount === 5) {
+            onToggleChanged('5G')
+          } else if (carrierPartCount === 4) {
+            onToggleChanged('4G')
+          }
           
           updateView('setMktEnbSectorCarrier', carrierKeyValue)
           setIsFromStatSectorDetails(true)
@@ -533,6 +539,10 @@ function ConfigureKpiStatData({
           if (kpiBundling && kpiBundling.trim() !== '') {
             updateView('clientSelectedKPIs', [kpiBundling])
             updateView('selectedChartKPIs', [kpiBundling])
+            if (kpiBundling.toUpperCase().includes('FWA')) {
+              updateView('fwaData', true)
+              setFwa(true)
+            }
           }
           
           setTimeout(() => {
@@ -827,7 +837,7 @@ function ConfigureKpiStatData({
       const start = moment(currentStart)
       const end = moment(currentEnd)
       const duration = end.diff(start, 'hours')
-      if (duration > maxDuration) {
+      if (maxDuration !== null && duration > maxDuration) {
         // For minute groups, set end to now and start to now - maxDuration
         let newEnd = moment()
         let newStart = moment().subtract(maxDuration, 'hours')

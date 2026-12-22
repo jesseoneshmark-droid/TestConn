@@ -124,10 +124,10 @@ const getRouteCarrier = (routeState: any, fallbackTechnology?: string): { value:
   // Route payload decides the target field; the fallback technology is only a last resort
   const carrierPartCount = value.split(',')[0]?.trim()?.split('.')?.length
   const technology =
+    (carrierPartCount === 5 ? '5G' : carrierPartCount === 4 ? '4G' : '') ||
     routeState?.network ||
     (routeState?.mktGnbDUSectorCarrier || routeState?.mktGnbDuSectorCarrier ? '5G' : '') ||
     (routeState?.mktEnbSectorCarrier ? '4G' : '') ||
-    (carrierPartCount === 5 ? '5G' : carrierPartCount === 4 ? '4G' : '') ||
     fallbackTechnology ||
     '4G'
   return { value, technology: technology === '5G' ? '5G' : '4G' }

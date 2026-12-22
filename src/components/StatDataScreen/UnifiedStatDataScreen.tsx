@@ -845,10 +845,26 @@ const UnifiedStatDataScreen: React.FC<UnifiedStatDataScreenProps> = ({
       }
       return { mktEnbSectorCarrier: '', mktGnbDUSectorCarrier: '' }
     })()
+    const parseSectorCarrier = (rawSectorDetails: unknown): string => {
+      if (!rawSectorDetails) return ''
+      if (typeof rawSectorDetails === 'string') {
+        try {
+          const parsed = JSON.parse(rawSectorDetails)
+          if (parsed && typeof parsed === 'object') {
+            return typeof parsed.carrier_key === 'string' ? parsed.carrier_key : ''
+          }
+        } catch (error) {
+          return rawSectorDetails
+        }
+        return rawSectorDetails
+      }
+      if (typeof rawSectorDetails === 'object' && typeof (rawSectorDetails as any).carrier_key === 'string') {
+        return (rawSectorDetails as any).carrier_key
+      }
+      return ''
+    }
     const sectorCarrierFromState =
-      (typeof state?.STATSECTORDETAILS === 'string' ? state.STATSECTORDETAILS : '') ||
-      (typeof state?.StatSectorDetails === 'string' ? state.StatSectorDetails : '') ||
-      ''
+      parseSectorCarrier(state?.STATSECTORDETAILS) || parseSectorCarrier(state?.StatSectorDetails) || ''
     const isFivePartCarrier = sectorCarrierFromState.split('.').length === 5
     const routeValues = {
       mktEnbSectorCarrier:

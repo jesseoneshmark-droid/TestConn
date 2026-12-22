@@ -571,9 +571,15 @@ export class QueryFilters extends Component {
     this.fetchMarketOptions5G()
     if (this.props.carrier_key) {
       const obj = { mktEnbSectorCarrier: this.props.carrier_key }
-      this.setState({ conditions: { mktEnbSectorCarrier: this.props.carrier_key } })
+      this.setState({ conditions: { mktEnbSectorCarrier: this.props.carrier_key }, disableGetData: false })
       this.props.setQueryFilterConditions(obj)
       this.props.updateView('conditions', obj)
+      // KPI Drilldown remounts this panel once the carrier key arrives, which skips the
+      // QuerySectorDetails submit below. Run Get Data on the instance that stays mounted.
+      if (localStorage.getItem('kpiQueryDrillDown')) {
+        this.props.updateView('timeFrame', 'last60min')
+        this.scheduleDrilldownQuerySubmit(true)
+      }
       return
     }
     // if (
@@ -718,16 +724,14 @@ export class QueryFilters extends Component {
       if (inputCondition['Subscriber_MSISDN']) {
         localStorage.setItem('showCPNIDialog', true)
       }
-      this.setState({ conditions: inputCondition, disableGetData: false })
-      this.props.setQueryFilterConditions(inputCondition)
-      this.props.updateView('conditions', inputCondition)
+      const isKpiQueryDrillDown = Boolean(localStorage.getItem('kpiQueryDrillDown'))
+      const carrierCondition = isKpiQueryDrillDown ? this.buildDrilldownCarrierCondition(inputCondition) : null
+      const nextConditions = carrierCondition ? { ...inputCondition, ...carrierCondition } : inputCondition
+      this.setState({ conditions: nextConditions, disableGetData: false })
+      this.props.setQueryFilterConditions(nextConditions)
+      this.props.updateView('conditions', nextConditions)
       this.props.updateView('timeFrame', 'last60min')
-      this.props.setGoToFlag(true)
-      setTimeout(() => {
-        this.onSubmit()
-        this.props.setGoToFlag(false)
-        this.props.setResetGridGoto(true)
-      }, 7000)
+      this.scheduleDrilldownQuerySubmit(isKpiQueryDrillDown)
     }
 
     if (this.props?.viewName === '' || this.props?.viewName === undefined || this.isChartKpiDrillDown()) {
@@ -1200,9 +1204,17 @@ export class QueryFilters extends Component {
       this.setState({ getSubscriberJourney: false, show4GSectorLayer: false, show5GSectorLayer: false })
     }
     if (prevProps.carrier_key !== this.props.carrier_key) {
-      const obj = { mktEnbSectorCarrier: this.props.carrier_key }
+      const isKpiQueryDrillDown = Boolean(localStorage.getItem('kpiQueryDrillDown'))
+      const obj = isKpiQueryDrillDown
+        ? { ...(this.state.conditions || {}), mktEnbSectorCarrier: this.props.carrier_key }
+        : { mktEnbSectorCarrier: this.props.carrier_key }
+      this.setState({ conditions: obj, disableGetData: false })
       this.props.setQueryFilterConditions(obj)
       this.props.updateView('conditions', obj)
+      if (isKpiQueryDrillDown) {
+        this.props.updateView('timeFrame', 'last60min')
+        this.scheduleDrilldownQuerySubmit(true)
+      }
       return
     }
     // if (
@@ -1791,6 +1803,108 @@ export class QueryFilters extends Component {
           localStorage.removeItem('chartGotoMarket'), localStorage.removeItem('chartGotoNetwork')
         }, 2000)
       }
+    }
+  }
+
+  buildDrilldownCarrierCondition = (inputCondition) => {
+    if (!inputCondition || typeof inputCondition !== 'object') return null
+    if (inputCondition.mktGnbDuSectorCarrier) {
+      return { mktGnbDuSectorCarrier: inputCondition.mktGnbDuSectorCarrier }
+    }
+    if (inputCondition.mktEnbSectorCarrier) {
+      return { mktEnbSectorCarrier: inputCondition.mktEnbSectorCarrier }
+    }
+    if (inputCondition.carrier_key) {
+      return { mktEnbSectorCarrier: String(inputCondition.carrier_key).split('_').join('.') }
+    }
+    const has4G =
+      inputCondition.Market_4G !== undefined && inputCondition.Market_4G !== null && inputCondition.Market_4G !== ''
+    if (has4G) {
+      return {
+        mktEnbSectorCarrier: [
+          inputCondition.Market_4G,
+          inputCondition.eNB,
+          inputCondition.Sector_4G,
+          inputCondition.Carrier_4G
+        ].join('.')
+      }
+    }
+    const has5G =
+      inputCondition.Market_5G !== undefined && inputCondition.Market_5G !== null && inputCondition.Market_5G !== ''
+    if (has5G) {
+      return {
+        mktEnbSectorCarrier: [
+          inputCondition.Market_5G,
+          inputCondition.gNB,
+          inputCondition.DU,
+          inputCondition.Sector_5G,
+          inputCondition.Carrier_5G
+        ].join('.')
+      }
+    }
+    return null
+  }
+
+  readDrilldownCarrierCondition = () => {
+    try {
+      const stored = localStorage.getItem('QuerySectorDetails')
+      if (stored) {
+        return this.buildDrilldownCarrierCondition(JSON.parse(stored))
+      }
+    } catch (e) {
+      // Keep the carrier already applied from navigation.
+    }
+    if (this.props.carrier_key) {
+      return { mktEnbSectorCarrier: this.props.carrier_key }
+    }
+    return null
+  }
+
+  scheduleDrilldownQuerySubmit = (isKpiQueryDrillDown) => {
+    if (isKpiQueryDrillDown && this.kpiDrilldownFetchStarted) return
+    if (this.pendingQuerySubmitTimer) {
+      clearTimeout(this.pendingQuerySubmitTimer)
+    }
+    this.props.setGoToFlag(true)
+    // KPI drilldown uses the Get Data button path. The shorter wait lets the saved
+    // view filters land in state first. Other carrier jumps keep the existing submit.
+    const delay = isKpiQueryDrillDown ? 1500 : 7000
+    this.pendingQuerySubmitTimer = setTimeout(() => {
+      this.pendingQuerySubmitTimer = null
+      if (isKpiQueryDrillDown) {
+        this.runKpiDrilldownGetData()
+      } else {
+        this.onSubmit()
+        this.props.setGoToFlag(false)
+        if (this.props.setResetGridGoto) {
+          this.props.setResetGridGoto(true)
+        }
+      }
+    }, delay)
+  }
+
+  runKpiDrilldownGetData = () => {
+    if (this.kpiDrilldownFetchStarted) return
+    this.kpiDrilldownFetchStarted = true
+    const carrierCondition = this.readDrilldownCarrierCondition()
+    const nextConditions = { ...(this.state.conditions || {}), ...(carrierCondition || {}) }
+    this.state.conditions = nextConditions
+    this.state.timeFrame = 'last60min'
+    this.setState({ conditions: nextConditions, timeFrame: 'last60min', disableGetData: false })
+    this.props.updateView('conditions', nextConditions)
+    this.props.updateView('timeFrame', 'last60min')
+    const homeGotoKpi = localStorage.getItem('kpiQueryDrillDown') || ''
+    if (String(homeGotoKpi).toUpperCase().includes('FWA')) {
+      this.state.fwaChecked = true
+      this.setState({ fwaChecked: true })
+      if (this.props.setFwaValue) this.props.setFwaValue(true)
+      this.props.updateView('only_FWA', true)
+    }
+    this.props.setQueryFilterConditions(nextConditions)
+    this.handleGetData()
+    this.props.setGoToFlag(false)
+    if (this.props.setResetGridGoto) {
+      this.props.setResetGridGoto(true)
     }
   }
 

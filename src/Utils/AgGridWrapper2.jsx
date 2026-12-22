@@ -76,6 +76,16 @@ import { toast } from 'react-toastify'
 import { getUniqueExportParams } from './agGridExportUtils'
 import { usesStableColumnStyles, decorateColumnDefs, gridStyleScope, buildHeaderCss, registerLiveViewGrid } from './ViewGridPersistence'
 
+const isFwaDrillDownKpi = (colId) => typeof colId === 'string' && colId.toUpperCase().includes('FWA')
+
+const canDrillDownKpiToQuery = (vendor, colId, value) => {
+  if (value === 0 || value === '0') return false
+  if (isFwaDrillDownKpi(colId)) return true
+  if (vendor === 'MNI') return MNIDrillDownKPI.includes(colId)
+  if (vendor === 'ECDS') return ECDSDrillDownKPI.includes(colId)
+  return false
+}
+
 function CustomGridLoadingOverlay() {
   const [loaderSrc, setLoaderSrc] = useState(rttLoaderGif)
 
@@ -2555,7 +2565,10 @@ function AgGridWrapper(props) {
         if (parentProps.vendor === 'MNI' || parentProps.vendor === 'ECDS') {
           menuList.push({
             name: 'KPI Drilldown to Statistics',
-            disabled: excludedKPIForDrillDown.includes(params?.column?.colId) || params?.value === 0,
+            disabled:
+              excludedKPIForDrillDown.includes(params?.column?.colId) ||
+              params?.value === 0 ||
+              params?.value === '0',
             action: () => {
               const network =
                 props.api?.current?.props?.parentProps?.network ??
@@ -2597,10 +2610,7 @@ function AgGridWrapper(props) {
         if (parentProps.vendor === 'MNI' || parentProps.vendor === 'ECDS') {
           menuList.push({
             name: 'KPI Drilldown to Query',
-            disabled:
-              parentProps.vendor === 'MNI'
-                ? !MNIDrillDownKPI.includes(params?.column?.colId) || params?.value === 0
-                : !ECDSDrillDownKPI.includes(params?.column?.colId) || params?.value === 0,
+            disabled: !canDrillDownKpiToQuery(parentProps.vendor, params?.column?.colId, params?.value),
             action: () => {
               const network =
                 props.api?.current?.props?.parentProps?.network ??
@@ -2621,14 +2631,8 @@ function AgGridWrapper(props) {
               obj = JSON.stringify(reqobj)
               dropByCacheKey('/Query')
               if (isEcdsHomeRoute(window.location.pathname) || isEcdsMapRoute(window.location.pathname)) {
-                if (parentProps.vendor === 'MNI') {
-                  if (params?.value !== 0 && MNIDrillDownKPI.includes(params?.column?.colId)) {
-                    localStorage.setItem('kpiQueryDrillDown', params?.column?.colId)
-                  }
-                } else {
-                  if (params?.value !== 0 && ECDSDrillDownKPI.includes(params?.column?.colId)) {
-                    localStorage.setItem('kpiQueryDrillDown', params?.column?.colId)
-                  }
+                if (canDrillDownKpiToQuery(parentProps.vendor, params?.column?.colId, params?.value)) {
+                  localStorage.setItem('kpiQueryDrillDown', params?.column?.colId)
                 }
               }
               localStorage.setItem('QuerySectorDetails', obj)
