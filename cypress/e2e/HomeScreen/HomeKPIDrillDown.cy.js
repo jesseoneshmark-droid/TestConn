@@ -23,3 +23,55 @@ describe('Home Screen 4G ECDS', () => {
     cy.url().should('include', '/Statistics')
 })
 })
+
+const {
+  ALARM_CARRIER_KEY,
+  ALARM_GRID_KPIS,
+  assertQueryAutoGetData,
+  assertStatAutoGetData,
+  interceptAlarmGrid,
+  interceptQueryGetData,
+  interceptStatGetData,
+  waitForAlarmGrid
+} = require('./kpiDrillDownHelpers')
+
+describe('Home alarmed grid KPI drilldown auto Get Data', () => {
+  beforeEach(() => {
+    interceptAlarmGrid()
+    cy.login2()
+    cy.visit('/Home')
+    cy.url().should('include', '/Home')
+    cy.is4G()
+    cy.isECDS()
+    waitForAlarmGrid()
+  })
+
+  ALARM_GRID_KPIS.forEach((kpi) => {
+    it(`drills down ${kpi} from alarmed grid to Query and auto runs Get Data`, () => {
+      interceptQueryGetData()
+      cy.get(`#myGridVertical.alarm-grid .ag-center-cols-container [row-index="0"] [col-id="${kpi}"]`).rightclick({
+        force: true
+      })
+      cy.contains('KPI Drilldown to Query').click()
+      assertQueryAutoGetData({
+        kpi,
+        carrier: ALARM_CARRIER_KEY,
+        timeFrameLabel: 'Last 60 Minutes'
+      })
+    })
+
+    it(`drills down ${kpi} from alarmed grid to Statistics and auto runs Get Data`, () => {
+      interceptStatGetData()
+      cy.get(`#myGridVertical.alarm-grid .ag-center-cols-container [row-index="0"] [col-id="${kpi}"]`).rightclick({
+        force: true
+      })
+      cy.contains('KPI Drilldown to Statistics').click()
+      assertStatAutoGetData({
+        kpi,
+        carrier: ALARM_CARRIER_KEY,
+        groupTimeBy: 'hour',
+        timeFrame: '7d'
+      })
+    })
+  })
+})
