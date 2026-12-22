@@ -1,0 +1,23 @@
+describe('Delete Subscription', () => {
+  before(() => {
+    cy.login2()
+    cy.visit('/Home')
+    cy.wait(1000)
+    cy.url().should('include', '/Home')
+    cy.is4G()
+    cy.isECDS()
+  })
+  it('Verify able to Delete Subscription', () => {
+    cy.get("div[class*='items-center'] button[id='radix-1']").click()
+    cy.get("div[dir='ltr']  div[role='menuitem']").contains('Email Subscriptions').click()
+    cy.wait(500)
+    cy.get("div[class='flex h-full flex-col'] div[class*='mb-6'] button").contains('All Subscriptions').click()
+    cy.wait(500)
+    cy.get("div[class='flex h-full flex-col'] button").contains('Delete').click()
+    cy.get("div[class='flex h-full flex-col'] button.bg-red-600").contains('Delete').click()
+    cy.get("div[class='m-0 font-semibold [grid-area:_description]']")
+      .contains('Subscription deleted successfully')
+      .should('be.visible')
+    cy.contains('Subscription deleted successfully').should('not.exist')
+  })
+})

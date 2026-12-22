@@ -1,0 +1,20 @@
+describe('Query Screen ECDS', () => {
+  before(() => {
+    cy.login2()
+    cy.visit('/Query')
+    cy.wait(1000)
+    cy.url().should('include', '/Query')
+    cy.setRegionMNI()
+    cy.isMNI()
+  })
+  it('Checking Distance column in Analytics Report', () => {
+    cy.get('input[placeholder="Enter Value"]').eq(0).type('1024')
+    cy.contains('Get Data').click()
+    cy.get('[row-index="1"] > [col-id="StartTime"]').dblclick()
+    cy.get('.ag-row[row-id="22"]')
+      .should('be.visible')
+      .find('[col-id="Key"]')
+      .should('contain', 'Distance between source & target (miles)')
+    cy.get('.ag-row[row-id="22"]').find('[col-id="Value"]').should('have.text', '23')
+  })
+})

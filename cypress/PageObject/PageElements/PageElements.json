@@ -1,0 +1,164 @@
+{
+  "LoginPage": {
+    "username": "input[name=username]",
+    "password": "input[name=password]",
+    "checkbox": "input[type=checkbox]",
+    "button": "Login"
+  },
+
+  "HomeScreenStart": {
+    "dropdown": "[class='dropdown icon']",
+    "profile": ".profile",
+    "defaultRegion": "Set as Default Region"
+  },
+
+  "commons": {
+    "commonInput": "input[name='name']",
+    "invokeText": "text",
+    "emptyCheck": "not.be.empty",
+    "selectAll": "(Select All)",
+    "goto": "Go to this Carrier in",
+    "back": "back",
+    "visible": "be.visible",
+    "invokeVal": "val",
+    "statsScreen": "Statistics Screen",
+    "atolMax": "[class='flexlayout__tab_toolbar_button flexlayout__tab_toolbar_button-min']",
+    "prompt": "input[class=prompt]",
+    "checkedRow": "input[aria-label='Press Space to toggle row selection (checked)']",
+    "genericDropDown": "span[class='_1iFZy0k1CHNndEVPkFQ054 _1jaeVrzxxMV2nuUg5Qt_3l']",
+    "apply": "Apply"
+  },
+
+  "KillerUE": {
+    "killerUE": "Killer UE",
+    "killerUEDropdown": "span[class='_2mF5CbLb-PJsLVypZ-_UVR _1jaeVrzxxMV2nuUg5Qt_3l']",
+    "getENBVal": "li[class='_1yUdOY8yJRMDQtEuNSNxLA']",
+    "duration": "Last Hour",
+    "killerUEButton": "button[class='_3ll7EbSWKPv-TIzm-_yP8 _24dmOQvWVtji6Bi2GCMfnb _1WeCoBvNocvi91NqxzgU8L']",
+    "gridDataClass": "div[class='flexlayout__tab']",
+    "gridLabel": "span[class='ag-side-button-label']",
+    "gridCol": "span[class='ag-group-title ag-filter-toolpanel-group-title']",
+    "gridButton": "span[class='ag-side-button-label']",
+    "toggle": "span[class='_2eI9Re78L24OMzOjil2PFZ']",
+    "matchVal": "div[class='ag-cell ag-cell-not-inline-editing ag-cell-auto-height ag-cell-value']",
+    "gridRightclick": "[class='ag-cell ag-cell-not-inline-editing ag-cell-auto-height ag-cell-value ag-cell-range-left']",
+    "histoCarrier": "div[class='ag-cell ag-cell-not-inline-editing ag-cell-auto-height ag-cell-last-left-pinned ag-cell-value']",
+    "checkedRowHome": "input[aria-label='Press Space to toggle row selection (checked)']"
+  },
+
+  "QueryScreen": {
+    "getGotoValues": "div[class='ag-cell ag-cell-not-inline-editing ag-cell-auto-height cell-grey ag-cell-value']",
+    "querySearchKey": "div[class='_3oD-Gl_HoTSO8ZrvvH6X_S _2iVEpZ4e2g_1xNDUOfl0Cz']",
+    "gotoRightclick": "div[class='ag-cell ag-cell-not-inline-editing ag-cell-auto-height ag-cell-value ag-cell-range-left']"
+  },
+
+  "HomeScreen": {
+    "homeRightclick": "[class='ag-cell-wrapper']",
+    "gotoValHome": "span[ref='eCellValue']",
+    "homeSelect": "div[class='ag-cell ag-cell-not-inline-editing ag-cell-auto-height ag-cell-range-left']",
+    "firstRow": "div[class='ag-cell ag-cell-not-inline-editing ag-cell-auto-height ag-cell-value ag-cell-focus ag-cell-range-selected ag-cell-range-selected-1 ag-cell-range-single-cell']",
+    "homeScreenbutton": "div[class='flexlayout__border flexlayout__border_left']",
+    "viewButton": "button[id='viewsave']",
+    "incExcButtonMin": "button[class='flexlayout__tab_toolbar_button flexlayout__tab_toolbar_button-min']",
+    "incExcButtonMax": "button[class='flexlayout__tab_toolbar_button flexlayout__tab_toolbar_button-max']",
+    "incExcOption": "span[class='ag-menu-option-part ag-menu-option-text']",
+    "incExcExpected": "div[class='ag-body-viewport ag-layout-normal ag-row-no-animation']"
+  },
+
+  "MobileNoLocator": {
+    "regionSelect": "div[class='sBqH7zVd1gHNr88E-QR2W']",
+    "timeframeValid": "div[class='ag-root-wrapper ag-layout-normal ag-ltr']",
+    "searchDropdown": "span[class='_2mF5CbLb-PJsLVypZ-_UVR _1jaeVrzxxMV2nuUg5Qt_3l']"
+  },
+
+  "ANPDQueryEnum": {
+    "ANPDToggle": "span[class='_2eI9Re78L24OMzOjil2PFZ']",
+    "regionDropDown": "div[class='_1D-pEY82lXxrOIO9Rx_2MI  filter-grid queryScreenCls  col-xs-12 col-sm-12 col-md-12 col-lg-12']",
+    "dataSourceDropDown": "div[class='WloMWpp47vkPNjzwfbmtj ucCkJEH09L3_hiOPrkaqC']",
+    "leftButton": "div[class='flexlayout__border_button_content']",
+    "arrowToggle": "svg[xmlns='http://www.w3.org/2000/svg']",
+    "columnTabClose": "button[class='close _2rOxMAf_GotWFzQTZb_Oh8']",
+    "getDataButton": "button[class='_3ll7EbSWKPv-TIzm-_yP8 _24dmOQvWVtji6Bi2GCMfnb _1WeCoBvNocvi91NqxzgU8L filter-button']",
+    "rawRecords": "div[class='ag-body-viewport ag-layout-normal ag-row-no-animation']",
+    "rawRecordData": "span[class='ag-header-cell-text']",
+    "placeHolder": "input[placeholder='Search...']",
+    "TimeInterval": "label[class='_3mSoMRJW2y5TfPQgUrmbC_ _1ScNJE3Jrg4jCwKtkDnOrH']",
+    "UPNY": "Upstate_New_York",
+    "Richardson": "RichardsonLab",
+    "AMF": "AMF (5G SA)",
+    "GNB": "GNB (5G SA)"
+  },
+
+  "ANPDQuerySaveSort": {
+    "columnTab": "div[class='ag-side-button']",
+    "checkBox": "div[class='ag-wrapper ag-input-wrapper ag-checkbox-input-wrapper ag-checked']",
+    "viewTab": "div[class='flexlayout__border_button flexlayout__border_button_left flexlayout__border_button--selected']",
+    "market_5G": "div[class='_3oD-Gl_HoTSO8ZrvvH6X_S _2iVEpZ4e2g_1xNDUOfl0Cz']",
+    "viewName": "div[class='ui icon input']",
+    "save": "button[class='_3ll7EbSWKPv-TIzm-_yP8 _24dmOQvWVtji6Bi2GCMfnb KnZ36pGn5i7Os5IMXPIDh']",
+    "deleteIcon": "img[src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAABmJLR0QA/wD/AP+gvaeTAAACYElEQVRoge2ZzW7UMBDHf93DViAoB8ou9CEQDwFSTyBaISTU10DihsSXAIkeeBU49RkQgisLFxCUQsuXtuq2VF0OjuVpmmTHjr27RflJVqx4Mv47M7GdBBoaGmLTBR4Ab4F+Vt4A94HOBHWpWAZ+A8OS8gtYmpi6ESwD+5SLt2UfuD4hjaV0gZ84ke+AG8A8cA64CfRE+xZTlk73cOJ6GNF5OsB7YXd3bOoUvMYJu1VhtyLsXqUU9AjYYXQ+j6vsAA+LhM6UnPsDnAodfSL6wOn8yVaB4RB4DgxSK/JggNEUxDVcKF/EUlTBS9Hf1VHGRRHI81XUzweK8uFCSd+FaAawXuI8FfImrZdaedAGDjAh/Ytu0KG0sj6GWZ/tWI43cXmZcgXtin6+ay7Q3k1tGj3DzNlPPdssMn1G5r8Pa7g7s1hht5vZ7Hq2WRZFP2saYdoIaGeidu6obbMsiLrqAY6dQnXxnoFiR6AuXmsATF8EpO8mhSRTGwEtc7jpbbvCTu7hfdos28LmyNa5Ln2F8zoDOCPa+1pRPvsaOSukSKOg9PEZQOrn4NgPIGgbHZpCKRYz70UMpisCxz6Fkg9Ak0KD3FHbBuZlxrKhFRU7AquYOXzVsy3vM+oqbOngFprNBP5/CP9F31Zr0wL2cC/csxF9zxL44cAnhQ6Ab1l9hrgP8gLuM+dG1pcK308kH0T9sue1VVwR9V5Ev0e4w+GfFEvAiRr+TmL+7Mj8v11TYyVzwCcO7yxjlo8k2EbnuQR8SSD+M3AxtXjLPPAEk692Zgope5j/aY+Bs+MS39DwP/EPuVoXL8eoVd8AAAAASUVORK5CYII=']",
+    "deleteButton": "button[class='ui primary button']"
+  },
+
+  "StatScreen": {
+    "Stat": "Statistics",
+    "closeKPI": "button[class='close _2rOxMAf_GotWFzQTZb_Oh8']",
+    "gridData": "div[class='ag-cell ag-cell-not-inline-editing ag-cell-auto-height cell-grey ag-cell-value']",
+    "radioButton": "span[class='_2x3Mz_rzct3t-TZcMqpQuB']",
+    "maximizeGrid": "button[class='flexlayout__tab_toolbar_button flexlayout__tab_toolbar_button-min']",
+    "dropdownchart": "div[class='_41fkskLovXdAbX6wNR7s5']",
+    "SelectAll": "div[class='rC_xpZIjfxaYbieFIKQFw']",
+    "headerLabel": "div[class='ag-header-cell-label']",
+    "minimizeGrid": "button[class='flexlayout__tab_toolbar_button flexlayout__tab_toolbar_button-max']"
+  },
+
+  "GGScreen": {
+    "GG": "Generic Graphing",
+    "Generategraph": "Generate Chart",
+    "kpiDropDown": "div[class='_41fkskLovXdAbX6wNR7s5']",
+    "selectKpis": "div[class='sBqH7zVd1gHNr88E-QR2W']",
+    "resolution": "div[class='_2kEeGsWXpspRUMmPENJZuJ _16QTLZFz2HaQBF7vH-oRAz']",
+    "fifteenMins": "Fifteen Minutes",
+    "strong": "strong",
+    "nochart": "div[class='ag-chart-no-data-overlay']",
+    "today": "Today"
+  },
+
+  "DHScreen": {
+    "DH": "Distance Histogram",
+    "percentCount": "span[class='_2x3Mz_rzct3t-TZcMqpQuB']",
+    "GridData": "div[class='ag-row ag-row-no-focus ag-row-even ag-row-level-0 ag-row-position-absolute ag-row-first ag-row-last']"
+  },
+
+  "StatGGDHCommons": {
+    "LHStab": "div[class='flexlayout__border_button_content']",
+    "toggle": "span[class='_2eI9Re78L24OMzOjil2PFZ']",
+    "viewName": "div[class='ui icon input']",
+    "viewName1": "input[class='ag-input-field-input ag-text-field-input']",
+    "deleteIcon": "div[class='ag-react-container']",
+    "deleteView": "button[class='ui primary button']",
+    "RHStab": "span[class='ag-side-button-label']",
+    "RHScolumn": "span[class='ag-group-title ag-filter-toolpanel-group-title']",
+    "RHSvalue": "input[class='ag-input-field-input ag-number-field-input']",
+    "saveView": "div[class='_1fQ55rq8MaY4ttCeBfJ3mg']",
+    "saveView1": "button[class='_3ll7EbSWKPv-TIzm-_yP8 _24dmOQvWVtji6Bi2GCMfnb KnZ36pGn5i7Os5IMXPIDh']",
+    "GridClick": "div[class='flexlayout__tab flexlayout__tab_border flexlayout__tab_border_left']",
+    "GotoCarr": "span[class='ag-icon ag-icon-small-right']",
+    "GotoScreen": "span[class='ag-menu-option-part ag-menu-option-icon']",
+    "Chart": "div[class='ag-chart-wrapper']",
+    "blankGrid": "div[class='ag-body-viewport ag-layout-normal ag-row-no-animation']",
+    "getData": "Get Data"
+  },
+
+  "RTTFeedMonitoring": {
+    "chart4G": "div[class='flexlayout__tabset']",
+    "kpiDropDown": "label[class='_3mSoMRJW2y5TfPQgUrmbC_ _1ScNJE3Jrg4jCwKtkDnOrH']",
+    "Apply": "button[class='_3ll7EbSWKPv-TIzm-_yP8 _24dmOQvWVtji6Bi2GCMfnb _1WeCoBvNocvi91NqxzgU8L']",
+    "chart": "div[class='flexlayout__border_button_content']",
+    "checkBox": "span[class='_3usLpdnRl-dzV4yAWaLOcF']",
+    "regionOne": "span[style='color: rgb(0, 0, 0); font-size: 12px; font-family: proximaNovaBold;']",
+    "regioncar": "span[style='color: rgba(204, 170, 204, 0.667); font-size: 12px; font-family: proximaNovaBold;']",
+    "graph": "div[class='recharts-wrapper']",
+    "graphRegion": "div[class='recharts-default-tooltip']"
+  }
+}
